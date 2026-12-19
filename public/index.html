@@ -45,12 +45,14 @@ form input::placeholder{color:var(--muted)}
 .send{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:25px;line-height:1;cursor:pointer}
 .send:disabled{opacity:.45;cursor:wait}
 .send:disabled{opacity:.45}
-.more-menu{position:relative;list-style:none}
-.more-menu summary{display:block;list-style:none}
+.more-menu{position:relative;list-style:none;flex-shrink:0}
+.more-menu summary{display:flex;list-style:none;align-items:center;justify-content:center}
 .more-menu summary::-webkit-details-marker{display:none}
-.more-trigger{display:flex;list-style:none;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:27px;cursor:pointer}
-.more-trigger:hover{background:#8882}
-.more-panel{position:absolute;right:0;top:46px;z-index:30;width:190px;padding:9px;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 35px #0003}
+.more-trigger{display:flex;list-style:none;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--text);font-size:25px;font-weight:700;line-height:1;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.more-trigger:hover{background:var(--line);border-color:var(--muted)}
+.more-trigger:active{transform:scale(.94)}
+.more-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.more-panel{position:absolute;right:0;top:50px;z-index:30;width:200px;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 35px #0003}
 .menu-heading{padding:8px 10px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
 .theme-choice{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px;text-align:left;cursor:pointer}
 .theme-choice:hover,.theme-choice[aria-checked="true"]{background:#8882}
