@@ -900,15 +900,47 @@ footer{display:none}
 
       supabase = window.supabase.createClient(
         config.supabaseUrl,
-        config.supabaseKey
+        config.supabaseKey,
+        {
+          auth: {
+            flowType: "pkce",
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: false
+          }
+        }
       );
 
-      const { data } = await supabase.auth.getSession();
-      await applySession(data.session);
+      const callbackUrl = new URL(window.location.href);
+      const oauthError = callbackUrl.searchParams.get("error_description");
+      if (oauthError) {
+        throw new Error(oauthError);
+      }
+
+      const oauthCode = callbackUrl.searchParams.get("code");
+
+      if (oauthCode) {
+        const { data, error } =
+          await supabase.auth.exchangeCodeForSession(oauthCode);
+
+        if (error) throw error;
+
+        window.history.replaceState(
+          {},
+          document.title,
+          callbackUrl.pathname + callbackUrl.hash
+        );
+
+        await applySession(data.session);
+      }
 
       supabase.auth.onAuthStateChange((_event, nextSession) => {
         void applySession(nextSession);
       });
+
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      await applySession(data.session);
     } catch (error) {
       console.error("NEXORA initialization failed:", error);
       accountStatus.textContent = "● AUTH SETUP ERROR";
