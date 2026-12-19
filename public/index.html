@@ -42,16 +42,21 @@ main{width:100%;max-width:850px;margin:0 auto;flex:1;min-height:0;display:flex;f
 form{width:100%;max-width:100%;min-width:0;display:flex;align-items:center;gap:8px;margin:12px 0 8px;padding:6px 7px 6px 17px;background:var(--panel);border:1px solid #ffffff20;border-radius:25px;box-shadow:0 4px 25px #0002;overflow:hidden}
 form input{display:block;flex:1 1 0%;width:0;min-width:0;background:transparent;border:0;outline:0;padding:12px 0;color:var(--text);font-size:15px}
 form input::placeholder{color:var(--muted)}
-.send{display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;min-width:42px;padding:0;border:0;border-radius:50%;background:#eee;color:#171717;font-weight:800;font-size:27px;line-height:1}
+.send{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:25px;line-height:1;cursor:pointer}
+.send:disabled{opacity:.45;cursor:wait}
 .send:disabled{opacity:.45}
-.theme-select{max-width:155px;padding:8px 10px;border:1px solid #ffffff25;border-radius:9px;background:var(--panel);color:var(--text);font-size:12px;outline:none}
+.more-menu{position:relative;list-style:none}
+.more-menu summary{list-style:none}
+.more-menu summary::-webkit-details-marker{display:none}
+.more-trigger{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:27px;cursor:pointer}
+.more-trigger:hover{background:#8882}
+.more-panel{position:absolute;right:0;top:46px;z-index:30;width:190px;padding:9px;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 35px #0003}
+.menu-heading{padding:8px 10px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.theme-choice{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px;text-align:left;cursor:pointer}
+.theme-choice:hover,.theme-choice[aria-checked="true"]{background:#8882}
+.theme-choice .check{visibility:hidden}
+.theme-choice[aria-checked="true"] .check{visibility:visible}
 [data-theme="light"]{color-scheme:light;--bg:#f7f7f8;--side:#eceef2;--panel:#ffffff;--line:#d8dbe2;--text:#20232b;--muted:#737987;--accent:#5555c9}
-[data-theme="amoled"]{--bg:#000000;--side:#050505;--panel:#111111;--line:#252525;--text:#f5f5f5;--muted:#999999;--accent:#b5a0ff}
-[data-theme="midnight"]{--bg:#101426;--side:#0a0e1c;--panel:#1b2239;--line:#303954;--text:#edf0ff;--muted:#a2abc5;--accent:#9baaff}
-[data-theme="ocean"]{--bg:#10232c;--side:#0b1921;--panel:#193541;--line:#31505d;--text:#e5f7fb;--muted:#9bb9c2;--accent:#55d6e8}
-[data-theme="purple"]{--bg:#21172c;--side:#170f20;--panel:#30213e;--line:#49345b;--text:#f6edff;--muted:#c0a9d0;--accent:#d2a0ff}
-[data-theme="forest"]{--bg:#17231d;--side:#101a15;--panel:#23352a;--line:#3a5141;--text:#eaf5ec;--muted:#a8bcae;--accent:#8ed6a0}
-[data-theme="sunset"]{--bg:#2a1b20;--side:#1d1218;--panel:#3a252b;--line:#594047;--text:#fff0e9;--muted:#d0aaa0;--accent:#ffb27e}
 .send:disabled{opacity:.45}
 .note{color:#858585;font-size:11px;text-align:center;margin:4px 0 12px}
 footer{display:none}
@@ -71,7 +76,6 @@ footer{display:none}
  form{margin-top:9px;padding:5px 7px 5px 14px}
  input{font-size:14px}
  .note{font-size:10px;margin-bottom:8px}
- .theme-select{max-width:125px;font-size:11px;padding:7px 5px}
  .status{display:none}
  form{gap:6px;padding-left:12px}
  .send{flex-basis:40px;width:40px;height:40px;min-width:40px}
@@ -84,16 +88,18 @@ footer{display:none}
   <div class="logo">NEXORA<span>.</span></div>
   <div style="display:flex;align-items:center;gap:12px">
     <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open chat history">☰</button>
-    <select id="themeSelect" class="theme-select" aria-label="Choose theme">
-      <option value="dark">🌙 Default Dark</option>
-      <option value="light">☀️ Light</option>
-      <option value="amoled">⚫ AMOLED</option>
-      <option value="midnight">🌌 Midnight</option>
-      <option value="ocean">🌊 Ocean</option>
-      <option value="purple">💜 Purple</option>
-      <option value="forest">🌿 Forest</option>
-      <option value="sunset">🌅 Sunset</option>
-    </select>
+    <details class="more-menu" id="moreMenu">
+      <summary class="more-trigger" aria-label="More options" title="More options">⋯</summary>
+      <div class="more-panel">
+        <div class="menu-heading">Appearance</div>
+        <button class="theme-choice" type="button" data-theme-choice="light" role="menuitemradio">
+          <span>☀️ Light</span><span class="check">✓</span>
+        </button>
+        <button class="theme-choice" type="button" data-theme-choice="dark" role="menuitemradio">
+          <span>🌙 Dark</span><span class="check">✓</span>
+        </button>
+      </div>
+    </details>
     <div class="status">● AI PLATFORM</div>
   </div>
 </header>
@@ -136,14 +142,16 @@ footer{display:none}
   const historyList = document.getElementById("historyList");
   const chatTitle = document.getElementById("chatTitle");
   const sidebar = document.getElementById("sidebar");
-  const themeSelect = document.getElementById("themeSelect");
+  const moreMenu = document.getElementById("moreMenu");
+  const themeButtons = document.querySelectorAll("[data-theme-choice]");
   const THEME_KEY = "nexora-ai-theme-v1";
-  const allowedThemes = ["dark", "light", "amoled", "midnight", "ocean", "purple", "forest", "sunset"];
 
   function applyTheme(theme) {
-    const selected = allowedThemes.includes(theme) ? theme : "dark";
+    const selected = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = selected;
-    themeSelect.value = selected;
+    themeButtons.forEach(button => {
+      button.setAttribute("aria-checked", String(button.dataset.themeChoice === selected));
+    });
     try {
       localStorage.setItem(THEME_KEY, selected);
     } catch (error) {
@@ -158,7 +166,21 @@ footer{display:none}
     console.warn("Theme preference could not be loaded:", error);
   }
   applyTheme(savedTheme);
-  themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+  themeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      applyTheme(button.dataset.themeChoice);
+      moreMenu.open = false;
+    });
+  });
+
+  document.addEventListener("click", event => {
+    if (!moreMenu.contains(event.target)) moreMenu.open = false;
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") moreMenu.open = false;
+  });
 
   let conversations = loadConversations();
   let activeId = conversations[0]?.id || null;
@@ -340,7 +362,7 @@ footer{display:none}
     busy = true;
     send.disabled = true;
     input.disabled = true;
-    send.textContent = "...";
+    send.textContent = "…";
 
     try {
       // Backend accepts at most 8 messages. Full history remains stored locally.
@@ -368,7 +390,7 @@ footer{display:none}
       busy = false;
       send.disabled = false;
       input.disabled = false;
-      send.textContent = "Send";
+      send.textContent = "↑";
       renderHistory();
       input.focus();
     }
