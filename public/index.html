@@ -835,12 +835,13 @@ body {
 
           renderGoogleButton();
           await iframeReady;
-
-          // Allow two browser paint frames before showing the modal.
-          await new Promise(resolve => {
-            requestAnimationFrame(() => requestAnimationFrame(resolve));
-          });
         }
+
+        // Always allow browser paint frames before revealing the modal,
+        // including when the Google iframe was already loaded.
+        await new Promise(resolve => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        });
       } finally {
         if (openingToken === authOpeningToken) {
           authModal.style.opacity = "";
