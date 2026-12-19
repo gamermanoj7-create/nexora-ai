@@ -1329,9 +1329,11 @@ body {
         });
 
         try {
+          // The auth modal is hidden during initialization, so clientWidth
+          // can be zero. Calculate a safe width from the mobile viewport.
           const buttonWidth = Math.max(
             200,
-            Math.min(400, Math.floor(googleBtn.clientWidth || 400))
+            Math.min(400, Math.floor(window.innerWidth - 72))
           );
 
           window.google.accounts.id.renderButton(googleBtn, {
