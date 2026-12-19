@@ -153,7 +153,6 @@ footer{display:none}
   height: 1px;
   background: var(--border);
 }
-@keyframes google-spin { to { transform: rotate(360deg); } }
 
 .auth-modal[hidden] { display: none !important; }
 .auth-modal {
@@ -512,18 +511,40 @@ body {
 
 
 
-.auth-modal .auth-card .google-btn {
+.auth-modal .auth-card button.google-btn {
   width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
   max-width: 100%;
   min-width: 0;
-  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #dadce0;
+  font-size: 16px;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  gap: 12px;
+  cursor: pointer;
 }
-.auth-modal .auth-card .google-btn iframe {
-  max-width: 100%;
+.auth-modal .auth-card button.google-btn:active {
+  background: #f1f3f4;
+}
+.auth-modal .auth-card button.google-btn svg {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+#authForm button.primary {
+  height: 48px;
+  min-height: 48px;
+  border-radius: 12px;
 }
 
 
@@ -593,7 +614,15 @@ body {
       <button class="primary" id="emailAuthButton" type="submit">Sign in</button>
     </form>
     <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-    <div id="googleBtn" class="google-btn" aria-label="Continue with Google"></div>
+    <button id="googleBtn" class="google-btn" type="button" data-google-login>
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.92c-.58 2.96-2.25 5.47-4.73 7.16l7.63 5.91c4.45-4.1 7.16-10.14 7.16-17.54z"/>
+        <path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.81l-7.63-5.91c-2.12 1.42-4.84 2.27-8.27 2.27-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
     <button id="authModeButton" type="button">Create a new account</button>
     <button id="authCloseButton" type="button">Close</button>
     <p class="auth-message" id="authMessage" aria-live="polite"></p>
@@ -622,6 +651,7 @@ body {
   const THEME_KEY = "nexora-ai-theme-v1";
 
   let supabase = null;
+  let googleCodeClient = null;
   let session = null;
   let conversations = [];
   let activeId = null;
@@ -1128,19 +1158,26 @@ body {
     }
   });
 
-  async function handleGoogleCredential(response) {
-    const button = document.getElementById("googleBtn");
+  async function handleGoogleAuthorizationCode(response) {
+    const buttons = document.querySelectorAll("[data-google-login]");
+    buttons.forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    });
     authMessage.textContent = "Verifying your Google account…";
 
     try {
-      if (!response?.credential) {
-        throw new Error("Google did not return an account credential.");
+      if (response?.error) {
+        throw new Error("Google sign-in was cancelled or could not be completed.");
+      }
+      if (!response?.code) {
+        throw new Error("Google did not return an authorization code.");
       }
 
       const result = await fetch("/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ credential: response.credential })
+        body: JSON.stringify({ code: response.code })
       });
 
       const data = await result.json().catch(() => ({}));
@@ -1172,11 +1209,37 @@ body {
       console.error("Google sign-in failed:", error);
       authMessage.textContent = error.message || "Google sign-in failed.";
     } finally {
-      if (button) {
+      buttons.forEach(button => {
+        button.disabled = false;
         button.removeAttribute("aria-busy");
-        button.dataset.promptActive = "false";
-      }
+      });
     }
+  }
+
+  function setupGoogleLoginButtons() {
+    document.querySelectorAll("[data-google-login]").forEach(button => {
+      if (button.dataset.googleBound === "true") return;
+      button.dataset.googleBound = "true";
+
+      button.addEventListener("click", () => {
+        if (!googleCodeClient) {
+          authMessage.textContent = "Google sign-in is still loading. Please try again.";
+          return;
+        }
+
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        authMessage.textContent = "Opening Google sign-in…";
+
+        try {
+          googleCodeClient.requestCode();
+        } catch (error) {
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+          authMessage.textContent = error.message || "Could not open Google sign-in.";
+        }
+      });
+    });
   }
 
   async function applySession(nextSession) {
@@ -1313,36 +1376,27 @@ body {
       await applySession(savedGoogleSession || data.session);
       initializingAuth = false;
 
-      if (window.google?.accounts?.id && config.googleClientId) {
-        const googleBtn = document.getElementById("googleBtn");
-
-        window.google.accounts.id.initialize({
+      if (window.google?.accounts?.oauth2 && config.googleClientId) {
+        googleCodeClient = window.google.accounts.oauth2.initCodeClient({
           client_id: config.googleClientId,
-          callback: handleGoogleCredential,
-          auto_select: false,
-          cancel_on_tap_outside: true
+          scope: "openid email profile",
+          ux_mode: "popup",
+          callback: handleGoogleAuthorizationCode,
+          error_callback: error => {
+            console.error("Google OAuth popup failed:", error);
+            authMessage.textContent =
+              error?.type === "popup_closed"
+                ? "Google sign-in was cancelled."
+                : "Google sign-in popup could not be opened. Please allow popups and try again.";
+
+            document.querySelectorAll("[data-google-login]").forEach(button => {
+              button.disabled = false;
+              button.removeAttribute("aria-busy");
+            });
+          }
         });
 
-        try {
-          const buttonWidth = Math.max(
-            200,
-            Math.min(400, Math.floor(googleBtn.clientWidth || 400))
-          );
-
-          window.google.accounts.id.renderButton(googleBtn, {
-            type: "standard",
-            theme: "filled_blue",
-            size: "large",
-            text: "continue_with",
-            shape: "rectangular",
-            logo_alignment: "left",
-            width: buttonWidth
-          });
-        } catch (error) {
-          console.error("Google button setup failed:", error);
-          authMessage.textContent =
-            error.message || "Unable to initialize Google sign-in.";
-        }
+        setupGoogleLoginButtons();
       } else {
         authMessage.textContent =
           "Google sign-in is unavailable. Email sign-in is still available.";

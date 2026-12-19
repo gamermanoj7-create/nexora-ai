@@ -155,8 +155,35 @@ async function verifyGoogleIdToken(token, clientId) {
 async function createGoogleSession(request, env) {
   try {
     const body = await request.json();
+    let idToken = body.credential;
+
+    if (typeof body.code === "string" && body.code.length > 0) {
+      if (!env.GOOGLE_CLIENT_SECRET) {
+        throw new Error("Google OAuth client secret is not configured.");
+      }
+
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code: body.code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: "postmessage",
+          grant_type: "authorization_code"
+        })
+      });
+
+      const tokenData = await tokenResponse.json().catch(() => ({}));
+      if (!tokenResponse.ok || typeof tokenData.id_token !== "string") {
+        throw new Error("Google authorization code exchange failed.");
+      }
+
+      idToken = tokenData.id_token;
+    }
+
     const claims = await verifyGoogleIdToken(
-      body.credential,
+      idToken,
       env.GOOGLE_CLIENT_ID
     );
 
