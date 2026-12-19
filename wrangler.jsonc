@@ -27,5 +27,9 @@
       "database_name": "nexora-db",
       "database_id": "8818223f-1e94-48f7-95cb-2154636bdd3c"
     }
-  ]
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://adreddwjinmghyrfshpx.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_VTxb2hczX65w8WfTVvLZPg_zU3hxXOc"
+  }
 }
