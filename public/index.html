@@ -731,8 +731,8 @@ body {
     if (googleBtn.querySelector("iframe")) return;
 
     try {
-      googleBtn.replaceChildren();
-
+      // Do not clear the Google button container before rendering.
+      // Google Identity Services manages its own iframe lifecycle.
       window.google.accounts.id.renderButton(googleBtn, {
         type: "standard",
         theme: "outline",
