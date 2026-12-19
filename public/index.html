@@ -46,9 +46,9 @@ form input::placeholder{color:var(--muted)}
 .send:disabled{opacity:.45;cursor:wait}
 .send:disabled{opacity:.45}
 .more-menu{position:relative;list-style:none}
-.more-menu summary{list-style:none}
+.more-menu summary{display:block;list-style:none}
 .more-menu summary::-webkit-details-marker{display:none}
-.more-trigger{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:27px;cursor:pointer}
+.more-trigger{display:flex;list-style:none;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:27px;cursor:pointer}
 .more-trigger:hover{background:#8882}
 .more-panel{position:absolute;right:0;top:46px;z-index:30;width:190px;padding:9px;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 35px #0003}
 .menu-heading{padding:8px 10px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
@@ -89,7 +89,7 @@ footer{display:none}
   <div style="display:flex;align-items:center;gap:12px">
     <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open chat history">☰</button>
     <details class="more-menu" id="moreMenu">
-      <summary class="more-trigger" aria-label="More options" title="More options">⋯</summary>
+      <summary class="more-trigger" aria-label="More options" title="More options">⋮</summary>
       <div class="more-panel">
         <div class="menu-heading">Appearance</div>
         <button class="theme-choice" type="button" data-theme-choice="light" role="menuitemradio">
