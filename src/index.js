@@ -41,7 +41,22 @@ export default {
           max_tokens: 512
         });
 
-        return Response.json({ reply: result.response || "Please try again." });
+        const reply =
+          result?.response ??
+          result?.choices?.[0]?.message?.content;
+
+        if (typeof reply !== "string" || !reply.trim()) {
+          console.error("NEXORA_AI_EMPTY_RESPONSE", JSON.stringify({
+            keys: Object.keys(result || {}),
+            choices: result?.choices?.length || 0
+          }));
+          return Response.json(
+            { error: "AI returned an empty response." },
+            { status: 502 }
+          );
+        }
+
+        return Response.json({ reply: reply.trim() });
       } catch (error) {
         console.error("NEXORA_AI_ERROR:", error?.message || String(error));
         return Response.json({ error: "AI service temporarily unavailable." }, { status: 500 });
