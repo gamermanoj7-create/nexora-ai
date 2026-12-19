@@ -43,6 +43,7 @@ export default {
 
         return Response.json({ reply: result.response || "Please try again." });
       } catch (error) {
+        console.error("NEXORA_AI_ERROR:", error?.message || String(error));
         return Response.json({ error: "AI service temporarily unavailable." }, { status: 500 });
       }
     }
