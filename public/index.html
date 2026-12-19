@@ -468,6 +468,80 @@ footer{display:none}
   }
 }
 
+
+/* NEXORA MOBILE OVERFLOW FIX */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.auth-modal,
+.auth-modal *,
+.auth-modal *::before,
+.auth-modal *::after {
+  box-sizing: border-box;
+}
+
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+.auth-modal[hidden] {
+  display: none !important;
+}
+
+.auth-modal .auth-card {
+  width: calc(100% - 32px);
+  max-width: 420px;
+  min-width: 0;
+  margin: 0 auto;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.auth-modal input,
+.auth-modal button,
+.auth-modal .google-auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.auth-modal .google-auth-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.auth-modal .google-auth-button > div,
+.auth-modal .google-auth-button iframe {
+  max-width: 100% !important;
+}
+
+@media (max-width: 480px) {
+  .auth-modal .auth-card {
+    padding: 20px;
+  }
+
+  .auth-modal .auth-card h2 {
+    font-size: clamp(22px, 6vw, 28px);
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1251,7 +1325,6 @@ footer{display:none}
 
       if (window.google?.accounts?.id && config.googleClientId) {
         const googleButton = document.getElementById("googleAuthButton");
-        googleButton.replaceChildren();
 
         window.google.accounts.id.initialize({
           client_id: config.googleClientId,
@@ -1260,15 +1333,44 @@ footer{display:none}
           cancel_on_tap_outside: true
         });
 
-        window.google.accounts.id.renderButton(googleButton, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: "continue_with",
-          shape: "rectangular",
-          width: 320,
-          logo_alignment: "left"
-        });
+        let renderedGoogleWidth = 0;
+
+        const renderResponsiveGoogleButton = () => {
+          const availableWidth =
+            googleButton.clientWidth ||
+            Math.min(400, Math.max(120, window.innerWidth - 80));
+
+          const width = Math.max(120, Math.min(400, Math.floor(availableWidth)));
+
+          if (width === renderedGoogleWidth) return;
+          renderedGoogleWidth = width;
+          googleButton.replaceChildren();
+
+          window.google.accounts.id.renderButton(googleButton, {
+            type: "standard",
+            theme: "outline",
+            size: "large",
+            text: "continue_with",
+            shape: "rectangular",
+            width,
+            logo_alignment: "left"
+          });
+        };
+
+        renderResponsiveGoogleButton();
+
+        if ("ResizeObserver" in window) {
+          const googleButtonObserver = new ResizeObserver(
+            renderResponsiveGoogleButton
+          );
+          googleButtonObserver.observe(googleButton);
+        }
+
+        window.addEventListener(
+          "resize",
+          renderResponsiveGoogleButton,
+          { passive: true }
+        );
       } else {
         authMessage.textContent =
           "Google sign-in is unavailable. Email sign-in is still available.";
