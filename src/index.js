@@ -1,0 +1,56 @@
+const SYSTEM_PROMPT = `
+You are NEXORA AI, the assistant of NEXORA Technologies.
+Be helpful, accurate, clear and professional.
+Admit uncertainty instead of inventing facts.
+Never claim to have performed actions you have not performed.
+`;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/health") {
+      return Response.json({ status: "online", product: "NEXORA AI" });
+    }
+
+    if (url.pathname === "/api/chat" && request.method === "POST") {
+      try {
+        const body = await request.json();
+
+        if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > 8) {
+          return Response.json({ error: "Invalid conversation." }, { status: 400 });
+        }
+
+        const messages = body.messages.map(item => {
+          if (!["user", "assistant"].includes(item.role) ||
+              typeof item.content !== "string" || item.content.length > 1500) {
+            throw new Error("Invalid message");
+          }
+          return { role: item.role, content: item.content };
+        });
+
+        if (messages[messages.length - 1].role !== "user") {
+          return Response.json({ error: "A user message is required." }, { status: 400 });
+        }
+
+        const result = await env.AI.run("@cf/meta/llama-3-8b-instruct", {
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            ...messages
+          ],
+          max_tokens: 512
+        });
+
+        return Response.json({ reply: result.response || "Please try again." });
+      } catch (error) {
+        return Response.json({ error: "AI service temporarily unavailable." }, { status: 500 });
+      }
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      return Response.json({ error: "Not found." }, { status: 404 });
+    }
+
+    return env.ASSETS.fetch(request);
+  }
+};

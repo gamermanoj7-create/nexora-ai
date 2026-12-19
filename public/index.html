@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1b">
+<title>NEXORA AI — Intelligent Assistance</title>
+<meta name="description" content="NEXORA AI is an intelligent assistant by NEXORA Technologies.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d1b;color:#f4f6ff;font-family:system-ui,Arial,sans-serif}
+header{padding:20px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252d43}
+.logo{font-size:23px;font-weight:800;letter-spacing:2px}
+.logo span,.hero h1 span{color:#9291ff}
+.status{font-size:12px;color:#86e5b5}
+main{max-width:850px;margin:65px auto;padding:20px}
+.hero{text-align:center;margin-bottom:35px}
+.hero h1{font-size:clamp(34px,7vw,60px);margin:0}
+.hero p{color:#9ba8c5;line-height:1.7}
+.chat{background:#111a30;border:1px solid #293653;border-radius:20px;padding:20px}
+#messages{min-height:230px;max-height:430px;overflow-y:auto}
+.message{padding:13px 15px;margin:12px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#29366b;margin-left:12%}
+.ai{background:#1a2940;margin-right:12%}
+form{display:flex;gap:10px;margin-top:20px}
+input{flex:1;min-width:0;background:#080f20;border:1px solid #354363;border-radius:12px;padding:15px;color:white;font-size:15px}
+button{border:0;border-radius:12px;padding:0 22px;background:#7775f9;color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.note{color:#8390ac;font-size:12px;text-align:center;margin-top:15px}
+footer{text-align:center;color:#68758e;padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">NEXORA<span>.</span></div>
+<div class="status">● AI PLATFORM</div>
+</header>
+<main>
+<section class="hero">
+<h1>Think Beyond.<br><span>Build Beyond.</span></h1>
+<p>Meet NEXORA AI — intelligent assistance by NEXORA Technologies.</p>
+</section>
+<section class="chat">
+<div id="messages">
+<div class="message ai">Hello! I'm NEXORA AI. How can I help you today?</div>
+</div>
+<form id="form">
+<input id="prompt" maxlength="1500" placeholder="Ask NEXORA AI anything..." required>
+<button id="send" type="submit">Send</button>
+</form>
+<div class="note">AI can make mistakes. Verify important information.</div>
+</section>
+</main>
+<footer>© 2026 NEXORA Technologies · All rights reserved.</footer>
+<script>
+const form=document.getElementById("form");
+const input=document.getElementById("prompt");
+const messages=document.getElementById("messages");
+const send=document.getElementById("send");
+const history=[];
+
+function addMessage(text,role){
+const el=document.createElement("div");
+el.className="message "+role;
+el.textContent=text;
+messages.appendChild(el);
+messages.scrollTop=messages.scrollHeight;
+}
+
+form.addEventListener("submit",async event=>{
+event.preventDefault();
+const text=input.value.trim();
+if(!text||send.disabled)return;
+addMessage(text,"user");
+history.push({role:"user",content:text});
+input.value="";
+send.disabled=true;
+send.textContent="...";
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({messages:history.slice(-8)})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"Request failed.");
+addMessage(data.reply,"ai");
+history.push({role:"assistant",content:data.reply});
+}catch(error){
+addMessage("Sorry, AI is temporarily unavailable. Please try again.","ai");
+}finally{
+send.disabled=false;
+send.textContent="Send";
+input.focus();
+}
+});
+</script>
+</body>
+</html>
