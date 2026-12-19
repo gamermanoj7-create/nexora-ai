@@ -279,6 +279,195 @@ footer{display:none}
 }
 .local-note { display: none; }
 
+
+
+/* NEXORA PROFESSIONAL LOGIN UI */
+
+:root {
+  --border: var(--line);
+  --surface: var(--panel);
+}
+
+.auth-modal {
+  padding: 20px;
+  background: rgba(0, 0, 0, .76);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.auth-card {
+  width: min(100%, 410px);
+  max-height: min(90dvh, 720px);
+  overflow-y: auto;
+  padding: 30px 27px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0,0,0,.48);
+}
+
+.auth-card h2 {
+  margin: 0 0 9px;
+  font-size: 25px;
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -.7px;
+}
+
+.auth-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+#authForm {
+  gap: 11px;
+  margin-top: 23px;
+}
+
+#authForm input,
+.auth-card input {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+#authForm input:focus,
+.auth-card input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+#authForm input::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+
+#authForm button.primary {
+  min-height: 47px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+#authForm button.primary:hover:not(:disabled) {
+  opacity: .9;
+  transform: translateY(-1px);
+}
+
+.auth-divider {
+  gap: 13px;
+  margin: 21px 0 13px;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+
+.auth-card .google-auth-button {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid #dadce0;
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.auth-card .google-auth-button iframe {
+  max-width: 100%;
+}
+
+#authModeButton {
+  min-height: 43px;
+  margin-top: 14px;
+  padding: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#authModeButton:hover {
+  text-decoration: underline;
+}
+
+#authCloseButton {
+  min-height: 40px;
+  margin-top: 2px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#authCloseButton:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.auth-card button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.auth-message {
+  min-height: 20px;
+  margin-top: 12px !important;
+  font-size: 12px !important;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="light"] .auth-card {
+  border-color: #d8dbe2;
+  box-shadow: 0 20px 65px rgba(20,25,40,.18);
+}
+
+[data-theme="light"] .auth-modal {
+  background: rgba(25,30,45,.48);
+}
+
+@media (max-width: 480px) {
+  .auth-modal {
+    padding: 14px;
+  }
+
+  .auth-card {
+    width: 100%;
+    padding: 25px 19px 20px;
+    border-radius: 17px;
+  }
+
+  .auth-card h2 {
+    font-size: 23px;
+  }
+}
+
+@media (max-height: 600px) {
+  .auth-modal {
+    align-items: start;
+    overflow-y: auto;
+  }
+}
+
 </style>
 </head>
 <body>
