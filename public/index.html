@@ -751,13 +751,102 @@ body {
     }
   }
 
-  function showAuth(show = true) {
-    authModal.hidden = !show;
+  let authOpeningPromise = null;
+  let authOpeningToken = 0;
 
-    if (show) {
-      document.getElementById("authEmail").focus();
-      requestAnimationFrame(renderGoogleButton);
+  function showAuth(show = true) {
+    if (!show) {
+      authOpeningToken++;
+      authOpeningPromise = null;
+      authModal.hidden = true;
+      authModal.style.visibility = "";
+      return;
     }
+
+    if (authOpeningPromise) return authOpeningPromise;
+
+    const openingToken = ++authOpeningToken;
+
+    const openingPromise = (async () => {
+      authModal.hidden = false;
+      authModal.style.visibility = "hidden";
+
+      try {
+        const googleBtn = document.getElementById("googleBtn");
+
+        if (
+          googleButtonInitialized &&
+          googleBtn &&
+          !googleBtn.querySelector("iframe")
+        ) {
+          let observer;
+          let timeout;
+
+          const iframeReady = new Promise(resolve => {
+            let finished = false;
+
+            const finish = () => {
+              if (finished) return;
+              finished = true;
+
+              if (observer) observer.disconnect();
+              if (timeout) clearTimeout(timeout);
+
+              resolve();
+            };
+
+            const watchForIframe = () => {
+              const iframe = googleBtn.querySelector("iframe");
+              if (!iframe) return;
+
+              iframe.addEventListener("load", finish, { once: true });
+            };
+
+            observer = new MutationObserver(watchForIframe);
+            observer.observe(googleBtn, {
+              childList: true,
+              subtree: true
+            });
+
+            timeout = setTimeout(finish, 3000);
+          });
+
+          renderGoogleButton();
+          await iframeReady;
+        }
+      } finally {
+        // An older opening must never override a newer open/close action.
+        if (openingToken === authOpeningToken) {
+          authModal.style.visibility = "";
+          document.getElementById("authEmail").focus();
+        }
+      }
+    })();
+
+    authOpeningPromise = openingPromise;
+
+    void openingPromise.then(
+      () => {
+        if (
+          openingToken === authOpeningToken &&
+          authOpeningPromise === openingPromise
+        ) {
+          authOpeningPromise = null;
+        }
+      },
+      error => {
+        if (
+          openingToken === authOpeningToken &&
+          authOpeningPromise === openingPromise
+        ) {
+          authOpeningPromise = null;
+          authModal.style.visibility = "";
+        }
+        console.error("Auth modal opening failed:", error);
+      }
+    );
+
+    return openingPromise;
   }
 
   window.addEventListener("resize", () => {
