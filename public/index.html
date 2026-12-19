@@ -727,12 +727,8 @@ body {
 
     const buttonWidth = Math.max(200, Math.min(400, availableWidth));
 
-    if (
-      googleButtonRenderedWidth === buttonWidth &&
-      googleBtn.querySelector("iframe")
-    ) {
-      return;
-    }
+    // Keep the existing Google iframe to prevent visible blinking.
+    if (googleBtn.querySelector("iframe")) return;
 
     try {
       googleBtn.replaceChildren();
