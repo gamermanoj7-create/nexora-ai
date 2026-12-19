@@ -511,36 +511,36 @@ body {
 
 
 
+.auth-modal .auth-card #googleBtn,
 .auth-modal .auth-card .google-btn {
-  width: 100%;
-  max-width: 100%;
+  width: 100% !important;
+  max-width: 100% !important;
   min-width: 0;
   height: 48px;
   min-height: 48px;
   box-sizing: border-box;
-  display: flex;
+  display: flex !important;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 0;
-  margin: 0;
-  border: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
+  justify-content: center !important;
   background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  color-scheme: light;
+  margin: 0;
 }
 
-.auth-modal .auth-card .google-btn:focus,
-.auth-modal .auth-card .google-btn:focus-visible,
-.auth-modal .auth-card .google-btn:active,
-.auth-modal .auth-card .google-btn iframe {
-  border: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
+.auth-modal .auth-card #googleBtn iframe,
 .auth-modal .auth-card .google-btn iframe {
   max-width: 100%;
+  background: transparent;
+  border: none;
+  color-scheme: light;
 }
+
 #authForm button.primary {
   height: 48px;
   min-height: 48px;
