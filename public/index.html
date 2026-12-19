@@ -654,13 +654,14 @@ body {
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
   let googleButtonInitialized = false;
-  let googleButtonReady = false;
+  let googleButtonReadyIframe = null;
+  const googleButtonLoadedIframes = new WeakSet();
 
-  // Capture iframe load even if it finishes before the modal is opened.
+  // Track the exact Google iframe that has completed loading.
   document.addEventListener("load", event => {
     const frame = event.target;
     if (frame instanceof HTMLIFrameElement && frame.closest("#googleBtn")) {
-      googleButtonReady = true;
+      googleButtonLoadedIframes.add(frame);
     }
   }, true);
   let googleButtonRenderedWidth = 0;
@@ -756,19 +757,101 @@ body {
         width: buttonWidth
       });
 
-      const renderedIframe = googleBtn.querySelector("iframe");
-      if (renderedIframe) {
-        renderedIframe.addEventListener("load", () => {
-          googleButtonReady = true;
-        }, { once: true });
-      }
-
       googleButtonRenderedWidth = buttonWidth;
     } catch (error) {
       console.error("Google button render failed:", error);
       authMessage.textContent =
         error.message || "Unable to render Google sign-in.";
     }
+  }
+
+  // Google first paints a generic inline button, then replaces it with
+  // its accounts.google.com iframe button. Wait for that DOM replacement
+  // to settle before revealing the auth modal.
+  function waitForGoogleButtonStable(googleBtn, timeoutMs = 3000) {
+    const currentIframe = () => googleBtn.querySelector("iframe");
+
+    if (
+      googleButtonReadyIframe &&
+      googleButtonReadyIframe === currentIframe()
+    ) {
+      return Promise.resolve();
+    }
+
+    return new Promise(resolve => {
+      let observer = null;
+      let timeout = null;
+      let quietTimer = null;
+      let mutationVersion = 0;
+      let finished = false;
+
+      const finish = ready => {
+        if (finished) return;
+        finished = true;
+
+        if (observer) observer.disconnect();
+        if (quietTimer) clearTimeout(quietTimer);
+        if (timeout) clearTimeout(timeout);
+
+        if (ready) {
+          const iframe = currentIframe();
+          if (iframe && googleButtonLoadedIframes.has(iframe)) {
+            googleButtonReadyIframe = iframe;
+          }
+        }
+
+        resolve();
+      };
+
+      const scheduleStableCheck = () => {
+        const iframe = currentIframe();
+
+        // The current iframe itself must have completed loading.
+        if (!iframe || !googleButtonLoadedIframes.has(iframe)) return;
+
+        if (quietTimer) clearTimeout(quietTimer);
+        const checkedVersion = mutationVersion;
+
+        quietTimer = setTimeout(() => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (finished) return;
+
+              const latestIframe = currentIframe();
+
+              if (
+                checkedVersion !== mutationVersion ||
+                latestIframe !== iframe
+              ) {
+                scheduleStableCheck();
+                return;
+              }
+
+              if (googleButtonLoadedIframes.has(iframe)) {
+                finish(true);
+              }
+            });
+          });
+        }, 160);
+      };
+
+      observer = new MutationObserver(() => {
+        mutationVersion++;
+        scheduleStableCheck();
+      });
+
+      observer.observe(googleBtn, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+
+      // Handles an iframe that loaded before this modal was opened.
+      scheduleStableCheck();
+
+      // Fail open so a slow Google network cannot permanently block login.
+      timeout = setTimeout(() => finish(false), timeoutMs);
+    });
   }
 
   let authOpeningPromise = null;
@@ -804,43 +887,11 @@ body {
         if (
           googleButtonInitialized &&
           googleBtn &&
-          !googleButtonReady
+          googleButtonReadyIframe !== googleBtn.querySelector("iframe")
         ) {
-          let observer;
-          let timeout;
-
-          const iframeReady = new Promise(resolve => {
-            let finished = false;
-
-            const finish = () => {
-              if (finished) return;
-              finished = true;
-              if (observer) observer.disconnect();
-              if (timeout) clearTimeout(timeout);
-              resolve();
-            };
-
-            const watchForIframe = () => {
-              const iframe = googleBtn.querySelector("iframe");
-              if (!iframe) return;
-              iframe.addEventListener("load", () => {
-                googleButtonReady = true;
-                finish();
-              }, { once: true });
-            };
-
-            observer = new MutationObserver(watchForIframe);
-            observer.observe(googleBtn, {
-              childList: true,
-              subtree: true
-            });
-
-            watchForIframe();
-            timeout = setTimeout(finish, 3000);
-          });
-
+          const buttonStable = waitForGoogleButtonStable(googleBtn);
           renderGoogleButton();
-          await iframeReady;
+          await buttonStable;
         }
 
         // Always allow browser paint frames before revealing the modal,
