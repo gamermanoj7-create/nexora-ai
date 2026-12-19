@@ -755,7 +755,7 @@ body {
     setAuthMode(authMode === "signin" ? "signup" : "signin");
   });
   document.getElementById("authCloseButton").addEventListener("click", () => {
-    if (session) showAuth(false);
+    showAuth(false);
   });
   authButton.addEventListener("click", async () => {
     if (!session) {
