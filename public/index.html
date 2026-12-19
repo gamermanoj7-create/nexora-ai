@@ -652,6 +652,7 @@ body {
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
   let googleButtonInitialized = false;
+  let googleButtonReady = false;
   let googleButtonRenderedWidth = 0;
 
   function applyTheme(theme) {
@@ -745,6 +746,13 @@ body {
         width: buttonWidth
       });
 
+      const renderedIframe = googleBtn.querySelector("iframe");
+      if (renderedIframe) {
+        renderedIframe.addEventListener("load", () => {
+          googleButtonReady = true;
+        }, { once: true });
+      }
+
       googleButtonRenderedWidth = buttonWidth;
     } catch (error) {
       console.error("Google button render failed:", error);
@@ -786,7 +794,7 @@ body {
         if (
           googleButtonInitialized &&
           googleBtn &&
-          !googleBtn.querySelector("iframe")
+          !googleButtonReady
         ) {
           let observer;
           let timeout;
@@ -805,7 +813,10 @@ body {
             const watchForIframe = () => {
               const iframe = googleBtn.querySelector("iframe");
               if (!iframe) return;
-              iframe.addEventListener("load", finish, { once: true });
+              iframe.addEventListener("load", () => {
+                googleButtonReady = true;
+                finish();
+              }, { once: true });
             };
 
             observer = new MutationObserver(watchForIframe);
@@ -814,6 +825,7 @@ body {
               subtree: true
             });
 
+            watchForIframe();
             timeout = setTimeout(finish, 3000);
           });
 
@@ -1477,6 +1489,9 @@ body {
           });
 
           googleButtonInitialized = true;
+
+          // Pre-render Google iframe while the auth modal is still closed.
+          renderGoogleButton();
         } catch (error) {
           console.error("Google button setup failed:", error);
           authMessage.textContent =
