@@ -7,93 +7,331 @@
 <title>NEXORA AI — Intelligent Assistance</title>
 <meta name="description" content="NEXORA AI is an intelligent assistant by NEXORA Technologies.">
 <style>
+:root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#090d1b;color:#f4f6ff;font-family:system-ui,Arial,sans-serif}
-header{padding:20px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252d43}
-.logo{font-size:23px;font-weight:800;letter-spacing:2px}
+button{font:inherit;cursor:pointer}
+header{height:68px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #252d43;background:#0c1223}
+.logo{font-size:22px;font-weight:800;letter-spacing:2px}
 .logo span,.hero h1 span{color:#9291ff}
 .status{font-size:12px;color:#86e5b5}
-main{max-width:850px;margin:65px auto;padding:20px}
-.hero{text-align:center;margin-bottom:35px}
-.hero h1{font-size:clamp(34px,7vw,60px);margin:0}
-.hero p{color:#9ba8c5;line-height:1.7}
+.layout{display:flex;min-height:calc(100vh - 68px)}
+.sidebar{width:270px;flex-shrink:0;background:#0d1426;border-right:1px solid #252d43;padding:18px 14px;display:flex;flex-direction:column}
+.new-chat{width:100%;padding:13px;border:1px solid #454b80;border-radius:11px;background:#24264b;color:#fff;font-weight:700}
+.new-chat:hover{background:#303365}
+.history-title{margin:24px 8px 10px;color:#8290ae;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+#historyList{overflow-y:auto;flex:1}
+.history-item{display:flex;align-items:center;gap:6px;margin:5px 0;border-radius:9px}
+.history-open{flex:1;min-width:0;text-align:left;padding:11px 10px;border:0;background:transparent;color:#cbd3e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px}
+.history-open:hover,.history-item.active .history-open{background:#202b46;color:white}
+.delete-chat{border:0;background:transparent;color:#8390ac;padding:9px;border-radius:7px}
+.delete-chat:hover{background:#382332;color:#ff9ba9}
+.local-note{font-size:11px;line-height:1.6;color:#73809a;padding:14px 7px 2px}
+.workspace{flex:1;min-width:0;padding:42px 20px}
+main{max-width:850px;margin:0 auto}
+.hero{text-align:center;margin-bottom:30px}
+.hero h1{font-size:clamp(34px,7vw,56px);margin:0;line-height:1.15}
+.hero p{color:#9ba8c5;line-height:1.7;margin:12px 0}
 .chat{background:#111a30;border:1px solid #293653;border-radius:20px;padding:20px}
-#messages{min-height:230px;max-height:430px;overflow-y:auto}
-.message{padding:13px 15px;margin:12px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.chat-title{font-size:13px;color:#aab7d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#messages{min-height:230px;max-height:52vh;overflow-y:auto;padding:4px 2px;scroll-behavior:smooth}
+.message{padding:13px 15px;margin:12px 0;border-radius:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .user{background:#29366b;margin-left:12%}
 .ai{background:#1a2940;margin-right:12%}
 form{display:flex;gap:10px;margin-top:20px}
 input{flex:1;min-width:0;background:#080f20;border:1px solid #354363;border-radius:12px;padding:15px;color:white;font-size:15px}
-button{border:0;border-radius:12px;padding:0 22px;background:#7775f9;color:white;font-weight:700;cursor:pointer}
-button:disabled{opacity:.5}
+.send{border:0;border-radius:12px;padding:0 22px;background:#7775f9;color:white;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
 .note{color:#8390ac;font-size:12px;text-align:center;margin-top:15px}
-footer{text-align:center;color:#68758e;padding:30px;font-size:12px}
+footer{text-align:center;color:#68758e;padding:24px;font-size:12px}
+.mobile-menu{display:none;border:1px solid #354363;background:#151f36;color:white;padding:8px 11px;border-radius:9px}
+.empty-history{padding:12px 8px;color:#75829e;font-size:13px}
+@media(max-width:700px){
+ header{height:60px;padding:0 15px}
+ .layout{min-height:calc(100vh - 60px)}
+ .sidebar{position:fixed;z-index:10;top:60px;bottom:0;left:0;width:280px;transform:translateX(-105%);transition:transform .2s;box-shadow:15px 0 35px #0008}
+ .sidebar.open{transform:translateX(0)}
+ .mobile-menu{display:block}
+ .workspace{padding:30px 12px}
+ .hero{margin-bottom:22px}
+ .chat{padding:13px;border-radius:15px}
+ #messages{max-height:55vh}
+ form{gap:7px}
+ input{padding:13px;font-size:14px}
+ .send{padding:0 17px}
+}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">NEXORA<span>.</span></div>
-<div class="status">● AI PLATFORM</div>
+  <div class="logo">NEXORA<span>.</span></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open chat history">☰</button>
+    <div class="status">● AI PLATFORM</div>
+  </div>
 </header>
-<main>
-<section class="hero">
-<h1>Think Beyond.<br><span>Build Beyond.</span></h1>
-<p>Meet NEXORA AI — intelligent assistance by NEXORA Technologies.</p>
-</section>
-<section class="chat">
-<div id="messages">
-<div class="message ai">Hello! I'm NEXORA AI. How can I help you today?</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <button class="new-chat" id="newChat" type="button">＋ New Conversation</button>
+    <div class="history-title">Your conversations</div>
+    <div id="historyList"></div>
+    <div class="local-note">Your conversations are saved on this device and browser. They are not synced across devices.</div>
+  </aside>
+
+  <div class="workspace">
+    <main>
+      <section class="hero">
+        <h1>Think Beyond.<br><span>Build Beyond.</span></h1>
+        <p>Meet NEXORA AI — intelligent assistance by NEXORA Technologies.</p>
+      </section>
+
+      <section class="chat">
+        <div class="chat-top">
+          <div class="chat-title" id="chatTitle">New Conversation</div>
+        </div>
+        <div id="messages" aria-live="polite"></div>
+        <form id="form">
+          <input id="prompt" maxlength="1500" placeholder="Ask NEXORA AI anything..." autocomplete="off" required>
+          <button class="send" id="send" type="submit">Send</button>
+        </form>
+        <div class="note">AI can make mistakes. Verify important information.</div>
+      </section>
+    </main>
+    <footer>© 2026 NEXORA Technologies · All rights reserved.</footer>
+  </div>
 </div>
-<form id="form">
-<input id="prompt" maxlength="1500" placeholder="Ask NEXORA AI anything..." required>
-<button id="send" type="submit">Send</button>
-</form>
-<div class="note">AI can make mistakes. Verify important information.</div>
-</section>
-</main>
-<footer>© 2026 NEXORA Technologies · All rights reserved.</footer>
+
 <script>
-const form=document.getElementById("form");
-const input=document.getElementById("prompt");
-const messages=document.getElementById("messages");
-const send=document.getElementById("send");
-const history=[];
+(() => {
+  "use strict";
 
-function addMessage(text,role){
-const el=document.createElement("div");
-el.className="message "+role;
-el.textContent=text;
-messages.appendChild(el);
-messages.scrollTop=messages.scrollHeight;
-}
+  const STORAGE_KEY = "nexora-ai-conversations-v1";
+  const form = document.getElementById("form");
+  const input = document.getElementById("prompt");
+  const messagesEl = document.getElementById("messages");
+  const send = document.getElementById("send");
+  const historyList = document.getElementById("historyList");
+  const chatTitle = document.getElementById("chatTitle");
+  const sidebar = document.getElementById("sidebar");
 
-form.addEventListener("submit",async event=>{
-event.preventDefault();
-const text=input.value.trim();
-if(!text||send.disabled)return;
-addMessage(text,"user");
-history.push({role:"user",content:text});
-input.value="";
-send.disabled=true;
-send.textContent="...";
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({messages:history.slice(-8)})
-});
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"Request failed.");
-addMessage(data.reply,"ai");
-history.push({role:"assistant",content:data.reply});
-}catch(error){
-addMessage("Sorry, AI is temporarily unavailable. Please try again.","ai");
-}finally{
-send.disabled=false;
-send.textContent="Send";
-input.focus();
-}
-});
+  let conversations = loadConversations();
+  let activeId = conversations[0]?.id || null;
+  let busy = false;
+
+  function makeId() {
+    return window.crypto?.randomUUID?.() ||
+      "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  }
+
+  function loadConversations() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (!Array.isArray(saved)) return [];
+      return saved.filter(c =>
+        c && typeof c.id === "string" &&
+        Array.isArray(c.messages)
+      ).map(c => ({
+        id: c.id,
+        title: typeof c.title === "string" ? c.title : "Conversation",
+        createdAt: Number(c.createdAt) || Date.now(),
+        updatedAt: Number(c.updatedAt) || Date.now(),
+        messages: c.messages.filter(m =>
+          m && ["user", "assistant"].includes(m.role) &&
+          typeof m.content === "string"
+        )
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  function saveConversations() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+      return true;
+    } catch (error) {
+      console.error("Conversation storage error:", error);
+      alert("Could not save chat history. Your browser storage may be full or disabled.");
+      return false;
+    }
+  }
+
+  function activeConversation() {
+    return conversations.find(c => c.id === activeId) || null;
+  }
+
+  function createConversation() {
+    if (busy) return;
+    const conversation = {
+      id: makeId(),
+      title: "New Conversation",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: []
+    };
+    conversations.unshift(conversation);
+    activeId = conversation.id;
+    saveConversations();
+    renderAll();
+    input.focus();
+    sidebar.classList.remove("open");
+  }
+
+  function addMessage(text, role) {
+    const el = document.createElement("div");
+    el.className = "message " + role;
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function renderMessages() {
+    messagesEl.replaceChildren();
+    const conversation = activeConversation();
+    if (!conversation || !conversation.messages.length) {
+      addMessage("Hello! I'm NEXORA AI. How can I help you today?", "ai");
+      return;
+    }
+    conversation.messages.forEach(message => {
+      addMessage(message.content, message.role === "user" ? "user" : "ai");
+    });
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function renderHistory() {
+    historyList.replaceChildren();
+
+    if (!conversations.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-history";
+      empty.textContent = "No conversations yet.";
+      historyList.appendChild(empty);
+      return;
+    }
+
+    conversations.forEach(conversation => {
+      const row = document.createElement("div");
+      row.className = "history-item" + (conversation.id === activeId ? " active" : "");
+
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "history-open";
+      open.textContent = conversation.title || "Conversation";
+      open.title = conversation.title || "Conversation";
+      open.addEventListener("click", () => {
+        if (busy) return;
+        activeId = conversation.id;
+        renderAll();
+        sidebar.classList.remove("open");
+      });
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete-chat";
+      remove.textContent = "×";
+      remove.title = "Delete conversation";
+      remove.setAttribute("aria-label", "Delete " + (conversation.title || "conversation"));
+      remove.addEventListener("click", () => deleteConversation(conversation.id));
+
+      row.append(open, remove);
+      historyList.appendChild(row);
+    });
+  }
+
+  function renderAll() {
+    const conversation = activeConversation();
+    chatTitle.textContent = conversation?.title || "New Conversation";
+    renderMessages();
+    renderHistory();
+  }
+
+  function deleteConversation(id) {
+    if (busy) return;
+    const conversation = conversations.find(c => c.id === id);
+    if (!conversation) return;
+
+    if (!confirm('Delete "' + (conversation.title || "Conversation") + '" permanently from this browser?')) return;
+
+    conversations = conversations.filter(c => c.id !== id);
+    if (activeId === id) activeId = conversations[0]?.id || null;
+    saveConversations();
+    renderAll();
+  }
+
+  document.getElementById("newChat").addEventListener("click", createConversation);
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    sidebar.classList.toggle("open");
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || busy) return;
+
+    if (!activeConversation()) {
+      const conversation = {
+        id: makeId(),
+        title: "New Conversation",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        messages: []
+      };
+      conversations.unshift(conversation);
+      activeId = conversation.id;
+    }
+
+    const conversation = activeConversation();
+    conversation.messages.push({ role: "user", content: text });
+    if (conversation.title === "New Conversation") {
+      conversation.title = text.length > 38 ? text.slice(0, 38) + "…" : text;
+    }
+    conversation.updatedAt = Date.now();
+
+    input.value = "";
+    renderAll();
+    saveConversations();
+
+    busy = true;
+    send.disabled = true;
+    input.disabled = true;
+    send.textContent = "...";
+
+    try {
+      // Backend accepts at most 8 messages. Full history remains stored locally.
+      const context = conversation.messages.slice(-8);
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: context })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed.");
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      conversation.messages.push({ role: "assistant", content: data.reply.trim() });
+      conversation.updatedAt = Date.now();
+      saveConversations();
+      renderAll();
+    } catch (error) {
+      console.error("NEXORA chat error:", error);
+      addMessage("Sorry, I couldn't get a response. Your message is saved. Please try again.", "ai");
+    } finally {
+      busy = false;
+      send.disabled = false;
+      input.disabled = false;
+      send.textContent = "Send";
+      renderHistory();
+      input.focus();
+    }
+  });
+
+  renderAll();
+})();
 </script>
 </body>
 </html>
