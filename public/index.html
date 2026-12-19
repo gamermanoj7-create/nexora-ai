@@ -543,27 +543,66 @@ body {
 }
 
 
-/* NEXORA CLOSE BUTTON - ACTUAL STYLE FIX */
-.auth-modal .auth-card #authCloseButton {
-  display: block;
+
+/* TARGETED AUTH BUTTON ALIGNMENT FIX */
+.auth-modal .auth-card .google-auth-button {
   width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 10px;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.auth-modal .auth-card .google-auth-button iframe,
+.auth-modal .auth-card .google-auth-button > div {
+  max-width: 100% !important;
+}
+
+.auth-modal .auth-card #authCloseButton {
+  width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: #e5e5e5;
   opacity: 1;
   filter: none;
-  -webkit-filter: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  text-shadow: none;
   box-shadow: none;
+  text-shadow: none;
   transform: none;
-  font-size: 14px;
-  font-weight: 600;
+}
+
+.auth-modal .auth-card #authCloseButton:hover,
+.auth-modal .auth-card #authCloseButton:active {
+  background: rgba(255,255,255,0.12);
+}
+
+.auth-modal .auth-card #authCloseButton:focus-visible {
+  outline: 2px solid #8b8bff;
+  outline-offset: 2px;
+}
+
+.auth-modal .auth-card {
+  padding-bottom: 20px;
+}
+
+.auth-modal .auth-card #authMessage:empty {
+  display: none;
 }
 
 </style>
@@ -669,6 +708,7 @@ body {
   let authMode = "signin";
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
+  let renderResponsiveGoogleButton = null;
 
   function applyTheme(theme) {
     const selected = theme === "light" ? "light" : "dark";
@@ -733,7 +773,14 @@ body {
 
   function showAuth(show = true) {
     authModal.hidden = !show;
-    if (show) document.getElementById("authEmail").focus();
+    if (show) {
+      document.getElementById("authEmail").focus();
+      requestAnimationFrame(() => {
+        if (typeof renderResponsiveGoogleButton === "function") {
+          renderResponsiveGoogleButton();
+        }
+      });
+    }
   }
 
   function setAuthMode(mode) {
@@ -1359,15 +1406,14 @@ body {
 
         let renderedGoogleWidth = 0;
 
-        const renderResponsiveGoogleButton = () => {
-          const availableWidth =
-            googleButton.clientWidth ||
-            Math.min(400, Math.max(120, window.innerWidth - 80));
+        renderResponsiveGoogleButton = () => {
+          const w = Math.min(googleButton.offsetWidth, 400);
 
-          const width = Math.max(120, Math.min(400, Math.floor(availableWidth)));
+          // The modal is hidden during startup; wait until it has a real width.
+          if (!w) return;
+          if (w === renderedGoogleWidth && googleButton.childElementCount) return;
 
-          if (width === renderedGoogleWidth) return;
-          renderedGoogleWidth = width;
+          renderedGoogleWidth = w;
           googleButton.replaceChildren();
 
           window.google.accounts.id.renderButton(googleButton, {
@@ -1375,18 +1421,18 @@ body {
             theme: "outline",
             size: "large",
             text: "continue_with",
-            shape: "rectangular",
-            width,
-            logo_alignment: "left"
+            shape: "pill",
+            logo_alignment: "left",
+            width: w
           });
         };
 
         renderResponsiveGoogleButton();
 
         if ("ResizeObserver" in window) {
-          const googleButtonObserver = new ResizeObserver(
-            renderResponsiveGoogleButton
-          );
+          const googleButtonObserver = new ResizeObserver(() => {
+            renderResponsiveGoogleButton();
+          });
           googleButtonObserver.observe(googleButton);
         }
 
