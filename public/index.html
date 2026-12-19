@@ -153,7 +153,7 @@ footer{display:none}
   height: 1px;
   background: var(--border);
 }
-.auth-card button.google-auth-button {
+.auth-card .google-auth-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -172,19 +172,19 @@ footer{display:none}
   box-shadow: 0 1px 2px rgba(60,64,67,.12);
   transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-.auth-card button.google-auth-button:hover:not(:disabled) {
+.auth-card .google-auth-button:hover:not(:disabled) {
   background: #f8faff;
   border-color: #c8d7f5;
   box-shadow: 0 2px 7px rgba(60,64,67,.2);
   transform: translateY(-1px);
 }
-.auth-card button.google-auth-button:focus-visible {
+.auth-card .google-auth-button:focus-visible {
   outline: 3px solid rgba(66,133,244,.3);
   outline-offset: 2px;
 }
 .google-icon { width: 19px; height: 19px; flex: 0 0 19px; }
 .google-button-spacer { width: 19px; flex: 0 0 19px; }
-.auth-card button.google-auth-button:disabled {
+.auth-card .google-auth-button:disabled {
   opacity: .72;
   cursor: wait;
   transform: none;
@@ -345,22 +345,14 @@ footer{display:none}
       <button class="primary" id="emailAuthButton" type="submit">Sign in</button>
     </form>
     <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-    <button class="google-auth-button" id="googleAuthButton" type="button">
-      <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.66 5.94c4.47-4.13 7.11-10.2 7.11-17.59z"/>
-        <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.27-8.24 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-      </svg>
-      <span>Continue with Google</span>
-      <span class="google-button-spacer" aria-hidden="true"></span>
-    </button>
+    <div class="google-auth-button" id="googleAuthButton"></div>
     <button id="authModeButton" type="button">Create a new account</button>
     <button id="authCloseButton" type="button">Close</button>
     <p class="auth-message" id="authMessage" aria-live="polite"></p>
   </div>
 </div>
 
+<script src="https://accounts.google.com/gsi/client"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
@@ -389,6 +381,7 @@ footer{display:none}
   let controller = null;
   let authMode = "signin";
   let usageLabel = null;
+  let suppressSupabaseAuthEvents = false;
 
   function applyTheme(theme) {
     const selected = theme === "light" ? "light" : "dark";
@@ -480,16 +473,42 @@ footer{display:none}
   document.getElementById("authCloseButton").addEventListener("click", () => {
     if (session) showAuth(false);
   });
-  authButton.addEventListener("click", () => {
-    if (session) {
-      if (confirm("Sign out of NEXORA AI?")) supabase.auth.signOut();
-    } else {
+  authButton.addEventListener("click", async () => {
+    if (!session) {
       showAuth(true);
+      return;
+    }
+
+    if (!confirm("Sign out of NEXORA AI?")) return;
+
+    if (session.provider === "google") {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + session.access_token }
+        });
+      } catch (error) {
+        console.error("Google logout request failed:", error);
+      }
+      try { localStorage.removeItem("nexora-google-session-v1"); } catch {}
+
+      suppressSupabaseAuthEvents = true;
+      try {
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        if (error) console.error("Supabase local logout failed:", error);
+      } catch (error) {
+        console.error("Supabase local logout failed:", error);
+      } finally {
+        suppressSupabaseAuthEvents = false;
+      }
+
+      await applySession(null);
+    } else {
+      await supabase.auth.signOut();
     }
   });
 
   async function apiFetch(path, options = {}) {
-    if (!supabase) throw new Error("Authentication is not configured.");
     const token = session?.access_token;
     if (!token) throw new Error("Please sign in to continue.");
 
@@ -812,6 +831,40 @@ footer{display:none}
         : await supabase.auth.signInWithPassword({ email, password });
 
       if (result.error) throw result.error;
+
+      if (result.data.session) {
+        let previousGoogleSession = session?.provider === "google"
+          ? session
+          : null;
+
+        if (!previousGoogleSession) {
+          try {
+            previousGoogleSession = JSON.parse(
+              localStorage.getItem("nexora-google-session-v1") || "null"
+            );
+          } catch {}
+        }
+
+        try {
+          localStorage.removeItem("nexora-google-session-v1");
+        } catch {}
+
+        if (previousGoogleSession?.access_token) {
+          try {
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + previousGoogleSession.access_token
+              }
+            });
+          } catch (error) {
+            console.warn("Previous Google session logout failed:", error);
+          }
+        }
+
+        await applySession(result.data.session);
+      }
+
       if (authMode === "signup" && !result.data.session) {
         authMessage.textContent =
           "Account created. Check your email to confirm, then sign in.";
@@ -825,33 +878,53 @@ footer{display:none}
     }
   });
 
-  document.getElementById("googleAuthButton").addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    if (!supabase) {
-      authMessage.textContent = "Sign-in is temporarily unavailable. Please refresh and try again.";
-      return;
-    }
-
-    const originalContent = button.innerHTML;
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    button.innerHTML = '<span class="google-spinner" aria-hidden="true"></span><span>Connecting to Google…</span>';
-    authMessage.textContent = "Securely connecting to Google…";
+  async function handleGoogleCredential(response) {
+    const button = document.getElementById("googleAuthButton");
+    authMessage.textContent = "Verifying your Google account…";
 
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.origin + "/" }
+      if (!response?.credential) {
+        throw new Error("Google did not return an account credential.");
+      }
+
+      const result = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential: response.credential })
       });
-      if (error) throw error;
-      authMessage.textContent = "Redirecting to Google…";
+
+      const data = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(data.error || "Google sign-in failed.");
+
+      const nextSession = {
+        access_token: data.sessionToken,
+        user: data.user,
+        provider: "google"
+      };
+
+      suppressSupabaseAuthEvents = true;
+      try {
+        const { error: signOutError } =
+          await supabase.auth.signOut({ scope: "local" });
+        if (signOutError) throw signOutError;
+
+        localStorage.setItem(
+          "nexora-google-session-v1",
+          JSON.stringify(nextSession)
+        );
+
+        authMessage.textContent = "Signed in successfully.";
+        await applySession(nextSession);
+      } finally {
+        suppressSupabaseAuthEvents = false;
+      }
     } catch (error) {
-      authMessage.textContent = error.message || "Google sign-in failed. Please try again.";
-      button.innerHTML = originalContent;
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
+      console.error("Google sign-in failed:", error);
+      authMessage.textContent = error.message || "Google sign-in failed.";
+    } finally {
+      if (button) button.removeAttribute("aria-busy");
     }
-  });
+  }
 
   async function applySession(nextSession) {
     session = nextSession;
@@ -889,6 +962,52 @@ footer{display:none}
     }
   }
 
+  async function readGoogleSession() {
+    let saved;
+
+    try {
+      saved = JSON.parse(
+        localStorage.getItem("nexora-google-session-v1") || "null"
+      );
+    } catch {
+      return null;
+    }
+
+    if (!saved?.access_token || !saved?.user?.email) return null;
+
+    let response;
+    try {
+      response = await fetch("/api/me", {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          Authorization: "Bearer " + saved.access_token
+        }
+      });
+    } catch (error) {
+      console.warn("Google session validation unavailable:", error);
+      return null;
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      try {
+        localStorage.removeItem("nexora-google-session-v1");
+      } catch {}
+      return null;
+    }
+
+    if (!response.ok) return null;
+
+    const data = await response.json().catch(() => ({}));
+    if (!data.user?.id || !data.user?.email) return null;
+
+    return {
+      ...saved,
+      user: data.user,
+      provider: "google"
+    };
+  }
+
   async function initialize() {
     try {
       const response = await fetch("/api/config", { cache: "no-store" });
@@ -918,7 +1037,11 @@ footer{display:none}
       let initializingAuth = true;
 
       supabase.auth.onAuthStateChange((_event, nextSession) => {
-        if (!initializingAuth) {
+        if (
+          !initializingAuth &&
+          !suppressSupabaseAuthEvents &&
+          session?.provider !== "google"
+        ) {
           void applySession(nextSession);
         }
       });
@@ -933,8 +1056,34 @@ footer{display:none}
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
 
-      await applySession(data.session);
+      const savedGoogleSession = await readGoogleSession();
+      await applySession(savedGoogleSession || data.session);
       initializingAuth = false;
+
+      if (window.google?.accounts?.id && config.googleClientId) {
+        const googleButton = document.getElementById("googleAuthButton");
+        googleButton.replaceChildren();
+
+        window.google.accounts.id.initialize({
+          client_id: config.googleClientId,
+          callback: handleGoogleCredential,
+          auto_select: false,
+          cancel_on_tap_outside: true
+        });
+
+        window.google.accounts.id.renderButton(googleButton, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "rectangular",
+          width: 320,
+          logo_alignment: "left"
+        });
+      } else {
+        authMessage.textContent =
+          "Google sign-in is unavailable. Email sign-in is still available.";
+      }
 
     } catch (error) {
       console.error("NEXORA initialization failed:", error);

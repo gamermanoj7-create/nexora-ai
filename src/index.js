@@ -23,15 +23,218 @@ function todayIndia() {
   }).format(new Date());
 }
 
+
+let googleJwksCache = null;
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function getGoogleJwks(forceRefresh = false) {
+  if (!forceRefresh && googleJwksCache &&
+      googleJwksCache.expiresAt > Date.now()) {
+    return googleJwksCache.keys;
+  }
+
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
+    headers: { "Accept": "application/json" }
+  });
+
+  if (!response.ok) {
+    throw new Error("Google signing keys are temporarily unavailable.");
+  }
+
+  const data = await response.json();
+  const cacheControl = response.headers.get("Cache-Control") || "";
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  const maxAge = Math.min(Number(match?.[1] || 3600), 86400);
+
+  googleJwksCache = {
+    keys: data.keys || [],
+    expiresAt: Date.now() + maxAge * 1000
+  };
+
+  return googleJwksCache.keys;
+}
+
+async function verifyGoogleIdToken(token, clientId) {
+  if (typeof token !== "string" || token.length > 12000 || !clientId) {
+    throw new Error("Invalid Google sign-in request.");
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Invalid Google credential.");
+
+  const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
+  const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+
+  if (header.alg !== "RS256" || !header.kid) {
+    throw new Error("Unsupported Google token signature.");
+  }
+
+  let keys = await getGoogleJwks();
+  let jwk = keys.find(key => key.kid === header.kid);
+
+  if (!jwk) {
+    keys = await getGoogleJwks(true);
+    jwk = keys.find(key => key.kid === header.kid);
+  }
+
+  if (!jwk) throw new Error("Google signing key was not found.");
+
+  const publicKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const signedContent = new TextEncoder().encode(parts[0] + "." + parts[1]);
+  const signature = decodeBase64Url(parts[2]);
+
+  const validSignature = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    publicKey,
+    signature,
+    signedContent
+  );
+
+  if (!validSignature) throw new Error("Google token signature is invalid.");
+
+  const now = Math.floor(Date.now() / 1000);
+  const audience = Array.isArray(claims.aud)
+    ? claims.aud.includes(clientId)
+    : claims.aud === clientId;
+
+  const validAuthorizedParty =
+    !Array.isArray(claims.aud) ||
+    claims.aud.length <= 1 ||
+    claims.azp === clientId;
+
+  if (
+    !audience ||
+    !validAuthorizedParty ||
+    (claims.azp && claims.azp !== clientId) ||
+    !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) ||
+    typeof claims.sub !== "string" ||
+    !claims.sub ||
+    typeof claims.email !== "string" ||
+    !claims.email ||
+    claims.email_verified !== true ||
+    !Number.isFinite(claims.exp) ||
+    claims.exp <= now ||
+    !Number.isFinite(claims.iat) ||
+    claims.iat > now + 300 ||
+    (claims.nbf !== undefined &&
+      (!Number.isFinite(claims.nbf) || claims.nbf > now + 300))
+  ) {
+    throw new Error("Google account verification failed.");
+  }
+
+  return claims;
+}
+
+async function createGoogleSession(request, env) {
+  try {
+    const body = await request.json();
+    const claims = await verifyGoogleIdToken(
+      body.credential,
+      env.GOOGLE_CLIENT_ID
+    );
+
+    const user = {
+      id: "google:" + claims.sub,
+      email: claims.email
+    };
+
+    await env.DB.prepare(`
+      INSERT INTO users (id, email, password_hash, plan)
+      VALUES (?, ?, '', 'free')
+      ON CONFLICT(id) DO UPDATE SET email = excluded.email
+    `).bind(user.id, user.email).run();
+
+    const token = randomToken();
+    const tokenHash = await sha256Hex(token);
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+
+    await env.DB.prepare(`
+      INSERT INTO sessions (id, user_id, token_hash, expires_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(sessionId, user.id, tokenHash, expiresAt).run();
+
+    return json({
+      sessionToken: token,
+      user,
+      expiresAt
+    });
+  } catch (error) {
+    console.error("GOOGLE_AUTH_ERROR:", error?.message || String(error));
+    return json({ error: "Google sign-in failed. Please try again." }, 401);
+  }
+}
+
+async function logoutGoogleSession(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : "";
+
+  if (token) {
+    const hash = await sha256Hex(token);
+    await env.DB.prepare(
+      "DELETE FROM sessions WHERE token_hash = ?"
+    ).bind(hash).run();
+  }
+
+  return json({ success: true });
+}
+
 async function authenticate(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
 
-  if (!token || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
-    return null;
+  if (!token) return null;
+
+  // First check NEXORA's own Google sessions.
+  const tokenHash = await sha256Hex(token);
+  const googleSession = await env.DB.prepare(`
+    SELECT user_id
+    FROM sessions
+    WHERE token_hash = ? AND expires_at > ?
+    LIMIT 1
+  `).bind(tokenHash, new Date().toISOString()).first();
+
+  if (googleSession?.user_id) {
+    const user = await env.DB.prepare(`
+      SELECT id, email FROM users WHERE id = ? LIMIT 1
+    `).bind(googleSession.user_id).first();
+
+    if (user?.id && user?.email) return user;
   }
+
+  // Preserve existing Supabase Email/Password authentication.
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
 
   const response = await fetch(
     `${env.SUPABASE_URL}/auth/v1/user`,
@@ -225,13 +428,22 @@ export default {
       return json({ status: "online", product: "NEXORA AI" });
     }
 
+    if (path === "/api/auth/google" && request.method === "POST") {
+      return await createGoogleSession(request, env);
+    }
+
+    if (path === "/api/auth/logout" && request.method === "POST") {
+      return await logoutGoogleSession(request, env);
+    }
+
     if (path === "/api/config") {
       if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
         return json({ error: "Authentication configuration missing." }, 503);
       }
       return json({
         supabaseUrl: env.SUPABASE_URL,
-        supabaseKey: env.SUPABASE_PUBLISHABLE_KEY
+        supabaseKey: env.SUPABASE_PUBLISHABLE_KEY,
+        googleClientId: env.GOOGLE_CLIENT_ID
       });
     }
 

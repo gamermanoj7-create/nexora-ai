@@ -31,5 +31,6 @@
   "vars": {
     "SUPABASE_URL": "https://adreddwjinmghyrfshpx.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_VTxb2hczX65w8WfTVvLZPg_zU3hxXOc"
-  }
+  ,
+    "GOOGLE_CLIENT_ID": "303599852662-1fhfuaa3mslrdc0baiqegcrl8k71fft3.apps.googleusercontent.com"}
 }
