@@ -911,6 +911,14 @@ body {
       return;
     }
 
+    // Avoid reopening an already visible auth modal.
+    // Duplicate Supabase session events must not cause flicker.
+    if (
+      !authModal.classList.contains("is-closed") &&
+      authModal.getAttribute("aria-hidden") === "false" &&
+      authModal.style.visibility !== "hidden"
+    ) return Promise.resolve();
+
     if (authOpeningPromise) return authOpeningPromise;
 
     const openingToken = ++authOpeningToken;
@@ -1568,6 +1576,10 @@ body {
       let initializingAuth = true;
 
       supabase.auth.onAuthStateChange((_event, nextSession) => {
+        // initialize() already handles the initial session via getSession().
+        // Ignore its duplicate event to prevent repeated modal transitions.
+        if (_event === "INITIAL_SESSION") return;
+
         if (
           !initializingAuth &&
           !suppressSupabaseAuthEvents &&
@@ -1583,7 +1595,9 @@ body {
             client_id: config.googleClientId,
             callback: handleGoogleCredential,
             auto_select: false,
-            cancel_on_tap_outside: true
+            cancel_on_tap_outside: true,
+            use_fedcm_for_button: true,
+            button_auto_select: true
           });
 
           googleButtonInitialized = true;
