@@ -154,7 +154,7 @@ footer{display:none}
   background: var(--border);
 }
 
-.auth-modal.is-closed { opacity: 0 !important; pointer-events: none !important; }
+.auth-modal.is-closed { visibility: hidden !important; opacity: 1 !important; pointer-events: none !important; }
 .auth-modal {
   position: fixed;
   inset: 0;
@@ -434,7 +434,7 @@ body {
   overflow-x: hidden;
 }
 
-.auth-modal.is-closed { opacity: 0 !important; pointer-events: none !important; }
+.auth-modal.is-closed { visibility: hidden !important; opacity: 1 !important; pointer-events: none !important; }
 
 .auth-modal .auth-card {
   width: calc(100% - 32px);
@@ -545,9 +545,8 @@ body {
 
 
 
-/* GOOGLE IFRAME ANDROID REPAINT FIX */
+/* GOOGLE IFRAME VISIBILITY FIX */
 .auth-modal {
-  will-change: opacity;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -782,7 +781,7 @@ body {
       authModal.classList.add("is-closed");
       authModal.setAttribute("aria-hidden", "true");
       authModal.inert = true;
-      authModal.style.opacity = "";
+      authModal.style.visibility = "";
       authModal.style.pointerEvents = "";
       return;
     }
@@ -796,7 +795,7 @@ body {
       authModal.classList.remove("is-closed");
       authModal.setAttribute("aria-hidden", "false");
       authModal.inert = false;
-      authModal.style.opacity = "0";
+      authModal.style.visibility = "hidden";
       authModal.style.pointerEvents = "none";
 
       try {
@@ -851,7 +850,7 @@ body {
         });
       } finally {
         if (openingToken === authOpeningToken) {
-          authModal.style.opacity = "";
+          authModal.style.visibility = "";
           authModal.style.pointerEvents = "";
           document.getElementById("authEmail").focus();
         }
@@ -875,7 +874,7 @@ body {
           authOpeningPromise === openingPromise
         ) {
           authOpeningPromise = null;
-          authModal.style.opacity = "";
+          authModal.style.visibility = "";
           authModal.style.pointerEvents = "";
         }
         console.error("Auth modal opening failed:", error);
