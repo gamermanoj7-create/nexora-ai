@@ -1387,6 +1387,7 @@ body {
         googleCodeClient = window.google.accounts.oauth2.initCodeClient({
           client_id: config.googleClientId,
           scope: "openid email profile",
+          prompt: "select_account",
           ux_mode: "popup",
           callback: handleGoogleAuthorizationCode,
           error_callback: error => {
