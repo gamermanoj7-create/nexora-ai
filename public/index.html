@@ -154,7 +154,7 @@ footer{display:none}
   background: var(--border);
 }
 
-.auth-modal[hidden] { display: none !important; }
+.auth-modal.is-closed { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
 .auth-modal {
   position: fixed;
   inset: 0;
@@ -434,8 +434,10 @@ body {
   overflow-x: hidden;
 }
 
-.auth-modal[hidden] {
-  display: none !important;
+.auth-modal.is-closed {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .auth-modal .auth-card {
@@ -599,8 +601,8 @@ body {
 </div>
 
 
-<div class="auth-modal" id="authModal" role="dialog" aria-modal="true"
-     aria-labelledby="authHeading" hidden>
+<div class="auth-modal is-closed" id="authModal" role="dialog" aria-modal="true"
+     aria-labelledby="authHeading" aria-hidden="true" inert>
   <div class="auth-card">
     <h2 id="authHeading">Welcome to NEXORA AI</h2>
     <p id="authDescription">Sign in to save your conversations securely.</p>
@@ -758,7 +760,9 @@ body {
     if (!show) {
       authOpeningToken++;
       authOpeningPromise = null;
-      authModal.hidden = true;
+      authModal.classList.add("is-closed");
+      authModal.setAttribute("aria-hidden", "true");
+      authModal.inert = true;
       authModal.style.opacity = "";
       authModal.style.pointerEvents = "";
       return;
@@ -770,7 +774,9 @@ body {
 
     const openingPromise = (async () => {
       // Keep layout active while Google creates and paints its iframe.
-      authModal.hidden = false;
+      authModal.classList.remove("is-closed");
+      authModal.setAttribute("aria-hidden", "false");
+      authModal.inert = false;
       authModal.style.opacity = "0";
       authModal.style.pointerEvents = "none";
 
