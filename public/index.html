@@ -887,7 +887,10 @@ body {
         if (
           googleButtonInitialized &&
           googleBtn &&
-          googleButtonReadyIframe !== googleBtn.querySelector("iframe")
+          (
+            !googleBtn.querySelector("iframe") ||
+            googleButtonReadyIframe !== googleBtn.querySelector("iframe")
+          )
         ) {
           const buttonStable = waitForGoogleButtonStable(googleBtn);
           renderGoogleButton();
