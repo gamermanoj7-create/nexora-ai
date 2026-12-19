@@ -759,7 +759,8 @@ body {
       authOpeningToken++;
       authOpeningPromise = null;
       authModal.hidden = true;
-      authModal.style.visibility = "";
+      authModal.style.opacity = "";
+      authModal.style.pointerEvents = "";
       return;
     }
 
@@ -768,8 +769,10 @@ body {
     const openingToken = ++authOpeningToken;
 
     const openingPromise = (async () => {
+      // Keep layout active while Google creates and paints its iframe.
       authModal.hidden = false;
-      authModal.style.visibility = "hidden";
+      authModal.style.opacity = "0";
+      authModal.style.pointerEvents = "none";
 
       try {
         const googleBtn = document.getElementById("googleBtn");
@@ -788,17 +791,14 @@ body {
             const finish = () => {
               if (finished) return;
               finished = true;
-
               if (observer) observer.disconnect();
               if (timeout) clearTimeout(timeout);
-
               resolve();
             };
 
             const watchForIframe = () => {
               const iframe = googleBtn.querySelector("iframe");
               if (!iframe) return;
-
               iframe.addEventListener("load", finish, { once: true });
             };
 
@@ -813,11 +813,16 @@ body {
 
           renderGoogleButton();
           await iframeReady;
+
+          // Allow two browser paint frames before showing the modal.
+          await new Promise(resolve => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          });
         }
       } finally {
-        // An older opening must never override a newer open/close action.
         if (openingToken === authOpeningToken) {
-          authModal.style.visibility = "";
+          authModal.style.opacity = "";
+          authModal.style.pointerEvents = "";
           document.getElementById("authEmail").focus();
         }
       }
@@ -840,7 +845,8 @@ body {
           authOpeningPromise === openingPromise
         ) {
           authOpeningPromise = null;
-          authModal.style.visibility = "";
+          authModal.style.opacity = "";
+          authModal.style.pointerEvents = "";
         }
         console.error("Auth modal opening failed:", error);
       }
