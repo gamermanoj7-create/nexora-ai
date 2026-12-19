@@ -1320,20 +1320,6 @@ body {
         }
       });
 
-      const callbackUrl = new URL(window.location.href);
-      const oauthError =
-        callbackUrl.searchParams.get("error_description") ||
-        callbackUrl.searchParams.get("error");
-
-      if (oauthError) throw new Error(oauthError);
-
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-
-      const savedGoogleSession = await readGoogleSession();
-      await applySession(savedGoogleSession || data.session);
-      initializingAuth = false;
-
       if (window.google?.accounts?.id && config.googleClientId) {
         const googleBtn = document.getElementById("googleBtn");
 
@@ -1368,6 +1354,21 @@ body {
         authMessage.textContent =
           "Google sign-in is unavailable. Email sign-in is still available.";
       }
+
+      const callbackUrl = new URL(window.location.href);
+      const oauthError =
+        callbackUrl.searchParams.get("error_description") ||
+        callbackUrl.searchParams.get("error");
+
+      if (oauthError) throw new Error(oauthError);
+
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+
+      const savedGoogleSession = await readGoogleSession();
+      await applySession(savedGoogleSession || data.session);
+      initializingAuth = false;
+
     } catch (error) {
       console.error("NEXORA initialization failed:", error);
       accountStatus.textContent = "● AUTH SETUP ERROR";
