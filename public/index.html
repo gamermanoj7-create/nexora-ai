@@ -893,7 +893,11 @@ footer{display:none}
     try {
       const response = await fetch("/api/config", { cache: "no-store" });
       const config = await response.json();
-      if (!response.ok) throw new Error(config.error || "Auth configuration unavailable.");
+
+      if (!response.ok) {
+        throw new Error(config.error || "Auth configuration unavailable.");
+      }
+
       if (!window.supabase?.createClient) {
         throw new Error("Supabase client could not load. Check your internet connection.");
       }
@@ -911,16 +915,25 @@ footer{display:none}
         }
       );
 
+      let initializingAuth = true;
+
+      supabase.auth.onAuthStateChange((_event, nextSession) => {
+        if (!initializingAuth) {
+          void applySession(nextSession);
+        }
+      });
+
       const callbackUrl = new URL(window.location.href);
-      const oauthError = callbackUrl.searchParams.get("error_description");
-      if (oauthError) {
-        throw new Error(oauthError);
-      }
+      const oauthError =
+        callbackUrl.searchParams.get("error_description") ||
+        callbackUrl.searchParams.get("error");
+
+      if (oauthError) throw new Error(oauthError);
 
       const oauthCode = callbackUrl.searchParams.get("code");
 
       if (oauthCode) {
-        const { data, error } =
+        const { error } =
           await supabase.auth.exchangeCodeForSession(oauthCode);
 
         if (error) throw error;
@@ -930,17 +943,14 @@ footer{display:none}
           document.title,
           callbackUrl.pathname + callbackUrl.hash
         );
-
-        await applySession(data.session);
       }
-
-      supabase.auth.onAuthStateChange((_event, nextSession) => {
-        void applySession(nextSession);
-      });
 
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
+
       await applySession(data.session);
+      initializingAuth = false;
+
     } catch (error) {
       console.error("NEXORA initialization failed:", error);
       accountStatus.textContent = "● AUTH SETUP ERROR";
