@@ -33,7 +33,7 @@ export default {
           return Response.json({ error: "A user message is required." }, { status: 400 });
         }
 
-        const result = await env.AI.run("@cf/meta/llama-3-8b-instruct", {
+        const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             ...messages
