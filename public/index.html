@@ -910,7 +910,7 @@ footer{display:none}
             flowType: "pkce",
             persistSession: true,
             autoRefreshToken: true,
-            detectSessionInUrl: false
+            detectSessionInUrl: true
           }
         }
       );
@@ -929,21 +929,6 @@ footer{display:none}
         callbackUrl.searchParams.get("error");
 
       if (oauthError) throw new Error(oauthError);
-
-      const oauthCode = callbackUrl.searchParams.get("code");
-
-      if (oauthCode) {
-        const { error } =
-          await supabase.auth.exchangeCodeForSession(oauthCode);
-
-        if (error) throw error;
-
-        window.history.replaceState(
-          {},
-          document.title,
-          callbackUrl.pathname + callbackUrl.hash
-        );
-      }
 
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
