@@ -529,10 +529,6 @@ body {
   margin: 0;
 }
 
-.auth-modal .auth-card #googleBtn:not(.is-ready) {
-  visibility: hidden !important;
-}
-
 .auth-modal .auth-card #googleBtn iframe,
 .auth-modal .auth-card .google-btn iframe {
   max-width: 100%;
@@ -930,18 +926,9 @@ body {
       try {
         const googleBtn = document.getElementById("googleBtn");
 
-        if (
-          googleButtonInitialized &&
-          googleBtn &&
-          (
-            !googleBtn.querySelector("iframe") ||
-            googleButtonReadyIframe !== googleBtn.querySelector("iframe")
-          )
-        ) {
-          const buttonStable = waitForGoogleButtonStable(googleBtn);
-          renderGoogleButton();
-          await buttonStable;
-        }
+        // Render if needed, but never block the auth modal on
+        // a cross-origin Google iframe load event.
+        renderGoogleButton();
 
         // Always allow browser paint frames before revealing the modal,
         // including when the Google iframe was already loaded.
