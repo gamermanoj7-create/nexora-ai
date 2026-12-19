@@ -1360,6 +1360,10 @@ body {
   input.disabled = true;
   send.disabled = true;
   setAuthMode("signin");
+
+  // Show sign-in immediately while authentication initializes.
+  showAuth(true);
+
   void initialize();
 })();
 
