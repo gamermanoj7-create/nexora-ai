@@ -649,6 +649,8 @@ body {
   let authMode = "signin";
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
+  let googleButtonInitialized = false;
+  let googleButtonRenderedWidth = 0;
 
   function applyTheme(theme) {
     const selected = theme === "light" ? "light" : "dark";
@@ -711,12 +713,62 @@ body {
       "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   }
 
-  function showAuth(show = true) {
-    authModal.hidden = !show;
-    if (show) {
-      document.getElementById("authEmail").focus();
+  function renderGoogleButton() {
+    if (!googleButtonInitialized || authModal.hidden) return;
+
+    const googleBtn = document.getElementById("googleBtn");
+    if (!googleBtn) return;
+
+    const availableWidth = Math.floor(
+      googleBtn.getBoundingClientRect().width
+    );
+
+    if (!availableWidth) return;
+
+    const buttonWidth = Math.max(200, Math.min(400, availableWidth));
+
+    if (
+      googleButtonRenderedWidth === buttonWidth &&
+      googleBtn.querySelector("iframe")
+    ) {
+      return;
+    }
+
+    try {
+      googleBtn.replaceChildren();
+
+      window.google.accounts.id.renderButton(googleBtn, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+        width: buttonWidth
+      });
+
+      googleButtonRenderedWidth = buttonWidth;
+    } catch (error) {
+      console.error("Google button render failed:", error);
+      authMessage.textContent =
+        error.message || "Unable to render Google sign-in.";
     }
   }
+
+  function showAuth(show = true) {
+    authModal.hidden = !show;
+
+    if (show) {
+      document.getElementById("authEmail").focus();
+      requestAnimationFrame(renderGoogleButton);
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    if (!authModal.hidden) {
+      requestAnimationFrame(renderGoogleButton);
+    }
+  }, { passive: true });
 
   function setAuthMode(mode) {
     authMode = mode;
@@ -1319,32 +1371,15 @@ body {
       });
 
       if (window.google?.accounts?.id && config.googleClientId) {
-        const googleBtn = document.getElementById("googleBtn");
-
-        window.google.accounts.id.initialize({
-          client_id: config.googleClientId,
-          callback: handleGoogleCredential,
-          auto_select: false,
-          cancel_on_tap_outside: true
-        });
-
         try {
-          // The auth modal is hidden during initialization, so clientWidth
-          // can be zero. Calculate a safe width from the mobile viewport.
-          const buttonWidth = Math.max(
-            200,
-            Math.min(400, Math.floor(window.innerWidth - 72))
-          );
-
-          window.google.accounts.id.renderButton(googleBtn, {
-            type: "standard",
-            theme: "outline",
-            size: "large",
-            text: "continue_with",
-            shape: "rectangular",
-            logo_alignment: "left",
-            width: buttonWidth
+          window.google.accounts.id.initialize({
+            client_id: config.googleClientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true
           });
+
+          googleButtonInitialized = true;
         } catch (error) {
           console.error("Google button setup failed:", error);
           authMessage.textContent =
