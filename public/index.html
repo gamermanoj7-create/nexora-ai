@@ -57,6 +57,50 @@ form input::placeholder{color:var(--muted)}
 .theme-choice .check{visibility:hidden}
 .theme-choice[aria-checked="true"] .check{visibility:visible}
 [data-theme="light"]{color-scheme:light;--bg:#f7f7f8;--side:#eceef2;--panel:#ffffff;--line:#d8dbe2;--text:#20232b;--muted:#737987;--accent:#5555c9}
+
+/* LIGHT THEME CONTRAST FIX */
+[data-theme="light"] header,
+[data-theme="light"] .sidebar,
+[data-theme="light"] .chat-top {
+  border-color: #d8dbe2;
+}
+[data-theme="light"] .new-chat {
+  color: #20232b;
+  border-color: #c8ccd5;
+}
+[data-theme="light"] .new-chat:hover {
+  background: #e2e5eb;
+}
+[data-theme="light"] .history-title {
+  color: #555b66;
+}
+[data-theme="light"] .history-open {
+  color: #343944;
+}
+[data-theme="light"] .history-open:hover,
+[data-theme="light"] .history-item.active .history-open {
+  background: #dfe3ea;
+  color: #171923;
+}
+[data-theme="light"] .delete-chat {
+  color: #626977;
+}
+[data-theme="light"] .local-note,
+[data-theme="light"] .note,
+[data-theme="light"] .empty-history {
+  color: #596170;
+}
+[data-theme="light"] .local-note {
+  border-color: #d8dbe2;
+}
+[data-theme="light"] .chat-title {
+  color: #343944;
+}
+[data-theme="light"] .mobile-menu {
+  color: #20232b;
+  border-color: #c8ccd5;
+}
+
 .send:disabled{opacity:.45}
 .note{color:#858585;font-size:11px;text-align:center;margin:4px 0 12px}
 footer{display:none}
