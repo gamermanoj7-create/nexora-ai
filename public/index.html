@@ -529,6 +529,10 @@ body {
   margin: 0;
 }
 
+.auth-modal .auth-card #googleBtn:not(.is-ready) {
+  visibility: hidden !important;
+}
+
 .auth-modal .auth-card #googleBtn iframe,
 .auth-modal .auth-card .google-btn iframe {
   max-width: 100%;
@@ -657,13 +661,55 @@ body {
   let googleButtonReadyIframe = null;
   const googleButtonLoadedIframes = new WeakSet();
 
-  // Track the exact Google iframe that has completed loading.
+  // Keep the Google button hidden until its current iframe is fully loaded.
+  let googleButtonVisibleIframe = null;
+  const googleButtonElement = document.getElementById("googleBtn");
+
+  function revealGoogleButtonWhenReady(frame) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (
+        googleButtonElement &&
+        googleButtonElement.querySelector("iframe") === frame &&
+        googleButtonLoadedIframes.has(frame)
+      ) {
+        googleButtonVisibleIframe = frame;
+        googleButtonElement.classList.add("is-ready");
+      }
+    }));
+  }
+
+  if (googleButtonElement) {
+    const googleButtonVisibilityObserver = new MutationObserver(() => {
+      const frame = googleButtonElement.querySelector("iframe");
+
+      if (frame !== googleButtonVisibleIframe) {
+        googleButtonElement.classList.remove("is-ready");
+        googleButtonVisibleIframe = null;
+
+        if (frame && googleButtonLoadedIframes.has(frame)) {
+          revealGoogleButtonWhenReady(frame);
+        }
+      }
+    });
+
+    googleButtonVisibilityObserver.observe(googleButtonElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+
   document.addEventListener("load", event => {
     const frame = event.target;
-    if (frame instanceof HTMLIFrameElement && frame.closest("#googleBtn")) {
+
+    if (
+      frame instanceof HTMLIFrameElement &&
+      frame.closest("#googleBtn")
+    ) {
       googleButtonLoadedIframes.add(frame);
+      revealGoogleButtonWhenReady(frame);
     }
   }, true);
+
   let googleButtonRenderedWidth = 0;
 
   function applyTheme(theme) {
