@@ -154,7 +154,7 @@ footer{display:none}
   background: var(--border);
 }
 
-.auth-modal.is-closed { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+.auth-modal.is-closed { opacity: 0 !important; pointer-events: none !important; }
 .auth-modal {
   position: fixed;
   inset: 0;
@@ -434,11 +434,7 @@ body {
   overflow-x: hidden;
 }
 
-.auth-modal.is-closed {
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
+.auth-modal.is-closed { opacity: 0 !important; pointer-events: none !important; }
 
 .auth-modal .auth-card {
   width: calc(100% - 32px);
@@ -653,6 +649,14 @@ body {
   let suppressSupabaseAuthEvents = false;
   let googleButtonInitialized = false;
   let googleButtonReady = false;
+
+  // Capture iframe load even if it finishes before the modal is opened.
+  document.addEventListener("load", event => {
+    const frame = event.target;
+    if (frame instanceof HTMLIFrameElement && frame.closest("#googleBtn")) {
+      googleButtonReady = true;
+    }
+  }, true);
   let googleButtonRenderedWidth = 0;
 
   function applyTheme(theme) {
