@@ -232,6 +232,40 @@ footer{display:none}
   let conversations = loadConversations();
   let activeId = conversations[0]?.id || null;
   let busy = false;
+  let controller = null;
+
+  const stopButton = document.createElement("button");
+  stopButton.type = "button";
+  stopButton.textContent = "Stop";
+  stopButton.className = "stop-generation";
+  stopButton.hidden = true;
+  stopButton.setAttribute("aria-label", "Stop generating");
+  form.appendChild(stopButton);
+
+  const actionStyles = document.createElement("style");
+  actionStyles.textContent = `
+    .stop-generation {
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; padding: 0 13px; border: 1px solid var(--border);
+      border-radius: 22px; background: var(--surface);
+      color: var(--text); font-size: 13px; cursor: pointer;
+    }
+    .stop-generation[hidden], .send[hidden] { display: none !important; }
+    .message-actions {
+      display: flex; gap: 8px; margin-top: 9px;
+    }
+    .message-actions button {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 10px; background: transparent;
+      color: var(--text); font-size: 12px; cursor: pointer;
+    }
+    .message-actions button:disabled { opacity: .45; cursor: default; }
+  `;
+  document.head.appendChild(actionStyles);
+
+  stopButton.addEventListener("click", () => {
+    if (controller) controller.abort();
+  });
 
   function makeId() {
     return window.crypto?.randomUUID?.() ||
@@ -298,18 +332,56 @@ footer{display:none}
     el.textContent = text;
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
   }
 
   function renderMessages() {
     messagesEl.replaceChildren();
     const conversation = activeConversation();
+
     if (!conversation || !conversation.messages.length) {
       addMessage("Hello! I'm NEXORA AI. How can I help you today?", "ai");
       return;
     }
-    conversation.messages.forEach(message => {
-      addMessage(message.content, message.role === "user" ? "user" : "ai");
+
+    conversation.messages.forEach((message, index) => {
+      const el = addMessage(
+        message.content,
+        message.role === "user" ? "user" : "ai"
+      );
+
+      if (message.role === "assistant") {
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
+
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = "Copy";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(message.content);
+            copy.textContent = "Copied!";
+            setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+          } catch (error) {
+            copy.textContent = "Copy failed";
+            setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+          }
+        });
+        actions.appendChild(copy);
+
+        if (index === conversation.messages.length - 1) {
+          const regenerate = document.createElement("button");
+          regenerate.type = "button";
+          regenerate.textContent = "Regenerate";
+          regenerate.disabled = busy;
+          regenerate.addEventListener("click", regenerateLastResponse);
+          actions.appendChild(regenerate);
+        }
+
+        el.appendChild(actions);
+      }
     });
+
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
@@ -378,7 +450,78 @@ footer{display:none}
     sidebar.classList.toggle("open");
   });
 
-  form.addEventListener("submit", async event => {
+  async function requestAI(conversation) {
+    busy = true;
+    controller = new AbortController();
+
+    send.disabled = true;
+    send.hidden = true;
+    stopButton.hidden = false;
+    input.disabled = true;
+    renderAll();
+
+    try {
+      // Full history remains stored locally; API receives the last 8 messages.
+      const context = conversation.messages.slice(-8);
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: context }),
+        signal: controller.signal
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed.");
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      conversation.messages.push({
+        role: "assistant",
+        content: data.reply.trim()
+      });
+      conversation.updatedAt = Date.now();
+      saveConversations();
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("NEXORA chat error:", error);
+        conversation.messages.push({
+          role: "assistant",
+          content: "Sorry, I couldn't get a response. Your message is saved. Please try again."
+        });
+        conversation.updatedAt = Date.now();
+        saveConversations();
+      }
+    } finally {
+      busy = false;
+      controller = null;
+      send.disabled = false;
+      send.hidden = false;
+      stopButton.hidden = true;
+      input.disabled = false;
+      send.textContent = "↑";
+      renderAll();
+      input.focus();
+    }
+  }
+
+  function regenerateLastResponse() {
+    if (busy) return;
+
+    const conversation = activeConversation();
+    if (!conversation || !conversation.messages.length) return;
+
+    const last = conversation.messages[conversation.messages.length - 1];
+    if (last.role !== "assistant") return;
+
+    conversation.messages.pop();
+    conversation.updatedAt = Date.now();
+    saveConversations();
+    renderAll();
+    requestAI(conversation);
+  }
+
+  form.addEventListener("submit", event => {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || busy) return;
@@ -397,51 +540,20 @@ footer{display:none}
 
     const conversation = activeConversation();
     conversation.messages.push({ role: "user", content: text });
+
     if (conversation.title === "New Conversation") {
-      conversation.title = text.length > 38 ? text.slice(0, 38) + "…" : text;
+      conversation.title = text.length > 38
+        ? text.slice(0, 38) + "…"
+        : text;
     }
+
     conversation.updatedAt = Date.now();
-
     input.value = "";
-    renderAll();
     saveConversations();
-
-    busy = true;
-    send.disabled = true;
-    input.disabled = true;
-    send.textContent = "…";
-
-    try {
-      // Backend accepts at most 8 messages. Full history remains stored locally.
-      const context = conversation.messages.slice(-8);
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: context })
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Request failed.");
-      if (typeof data.reply !== "string" || !data.reply.trim()) {
-        throw new Error("The AI returned an empty response.");
-      }
-
-      conversation.messages.push({ role: "assistant", content: data.reply.trim() });
-      conversation.updatedAt = Date.now();
-      saveConversations();
-      renderAll();
-    } catch (error) {
-      console.error("NEXORA chat error:", error);
-      addMessage("Sorry, I couldn't get a response. Your message is saved. Please try again.", "ai");
-    } finally {
-      busy = false;
-      send.disabled = false;
-      input.disabled = false;
-      send.textContent = "↑";
-      renderHistory();
-      input.focus();
-    }
+    renderAll();
+    requestAI(conversation);
   });
+
 
   renderAll();
 })();
