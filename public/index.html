@@ -255,9 +255,18 @@ footer{display:none}
       display: flex; gap: 8px; margin-top: 9px;
     }
     .message-actions button {
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 5px 10px; background: transparent;
-      color: var(--text); font-size: 12px; cursor: pointer;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 10px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .message-actions button:hover {
+      border-color: var(--accent);
+      background: var(--side);
     }
     .message-actions button:disabled { opacity: .45; cursor: default; }
   `;
