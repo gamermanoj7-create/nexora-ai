@@ -38,17 +38,34 @@ export default {
             { role: "system", content: SYSTEM_PROMPT },
             ...messages
           ],
-          max_tokens: 512
+          max_completion_tokens: 512,
+          chat_template_kwargs: {
+            enable_thinking: false
+          }
         });
+
+        const choice = result?.choices?.[0];
+        const content = choice?.message?.content;
 
         const reply =
           result?.response ??
-          result?.choices?.[0]?.message?.content;
+          (typeof content === "string"
+            ? content
+            : Array.isArray(content)
+              ? content
+                  .filter(part => part?.type === "text")
+                  .map(part => part.text || "")
+                  .join("")
+              : choice?.text);
 
         if (typeof reply !== "string" || !reply.trim()) {
           console.error("NEXORA_AI_EMPTY_RESPONSE", JSON.stringify({
             keys: Object.keys(result || {}),
-            choices: result?.choices?.length || 0
+            choices: result?.choices?.length || 0,
+            choiceKeys: Object.keys(choice || {}),
+            messageKeys: Object.keys(choice?.message || {}),
+            finishReason: choice?.finish_reason || null,
+            contentType: typeof content
           }));
           return Response.json(
             { error: "AI returned an empty response." },
