@@ -65,8 +65,8 @@ footer{display:none}
 @media(max-width:700px){
  header{left:0;height:56px;padding:0 15px}
  .layout{height:100dvh}
- .sidebar{width:280px;top:56px;bottom:0;transform:translateX(-105%);transition:transform .2s;box-shadow:15px 0 35px #0008}
- .sidebar.open{transform:translateX(0)}
+ .sidebar{width:280px;top:56px;bottom:0;left:-280px;transform:none;transition:left .2s ease;box-shadow:none;filter:none;backdrop-filter:none}
+ .sidebar.open{left:0}
  .mobile-menu{display:block}
  .workspace{margin-left:0;padding-top:56px;height:100dvh}
  main{padding:0 13px}
