@@ -535,6 +535,13 @@ body {
 .auth-modal .auth-card button.google-btn:active {
   background: #f1f3f4;
 }
+
+.auth-modal .auth-card button.google-btn:focus,
+.auth-modal .auth-card button.google-btn:focus-visible {
+  outline: 2px solid #4285f4;
+  outline-offset: -3px;
+  box-shadow: none;
+}
 .auth-modal .auth-card button.google-btn svg {
   display: block;
   flex: 0 0 20px;
