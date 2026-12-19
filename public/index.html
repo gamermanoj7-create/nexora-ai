@@ -126,6 +126,71 @@ footer{display:none}
  .send{flex-basis:40px;width:40px;height:40px;min-width:40px}
 }
 
+
+.auth-button {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+}
+.auth-modal[hidden] { display: none !important; }
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(0,0,0,.68);
+}
+.auth-card {
+  width: min(100%, 390px);
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 70px rgba(0,0,0,.35);
+}
+.auth-card h2 { margin: 0 0 8px; }
+.auth-card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.auth-card input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 7px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+}
+.auth-card button {
+  width: 100%;
+  margin-top: 9px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--side);
+  color: var(--text);
+  cursor: pointer;
+}
+.auth-card button.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.auth-card button:disabled { opacity: .5; cursor: wait; }
+.auth-message { min-height: 20px; overflow-wrap: anywhere; }
+.usage-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 8px;
+}
+.local-note { display: none; }
+
 </style>
 </head>
 <body>
@@ -147,7 +212,8 @@ footer{display:none}
         </button>
       </div>
     </details>
-    <div class="status">● AI PLATFORM</div>
+    <div class="status" id="accountStatus">● SIGN IN REQUIRED</div>
+    <button class="auth-button" id="authButton" type="button">Sign in</button>
   </div>
 </header>
 
@@ -177,11 +243,31 @@ footer{display:none}
   </div>
 </div>
 
+
+<div class="auth-modal" id="authModal" role="dialog" aria-modal="true"
+     aria-labelledby="authHeading" hidden>
+  <div class="auth-card">
+    <h2 id="authHeading">Welcome to NEXORA AI</h2>
+    <p id="authDescription">Sign in to save your conversations securely.</p>
+    <form id="authForm">
+      <input id="authEmail" type="email" placeholder="Email address"
+             autocomplete="email" required maxlength="254">
+      <input id="authPassword" type="password" placeholder="Password"
+             autocomplete="current-password" required minlength="6">
+      <button class="primary" id="emailAuthButton" type="submit">Sign in</button>
+    </form>
+    <button id="googleAuthButton" type="button">Continue with Google</button>
+    <button id="authModeButton" type="button">Create a new account</button>
+    <button id="authCloseButton" type="button">Close</button>
+    <p class="auth-message" id="authMessage" aria-live="polite"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "nexora-ai-conversations-v1";
   const form = document.getElementById("form");
   const input = document.getElementById("prompt");
   const messagesEl = document.getElementById("messages");
@@ -191,48 +277,49 @@ footer{display:none}
   const sidebar = document.getElementById("sidebar");
   const moreMenu = document.getElementById("moreMenu");
   const themeButtons = document.querySelectorAll("[data-theme-choice]");
+  const authModal = document.getElementById("authModal");
+  const authButton = document.getElementById("authButton");
+  const authMessage = document.getElementById("authMessage");
+  const accountStatus = document.getElementById("accountStatus");
   const THEME_KEY = "nexora-ai-theme-v1";
+
+  let supabase = null;
+  let session = null;
+  let conversations = [];
+  let activeId = null;
+  let busy = false;
+  let controller = null;
+  let authMode = "signin";
+  let usageLabel = null;
 
   function applyTheme(theme) {
     const selected = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = selected;
     themeButtons.forEach(button => {
-      button.setAttribute("aria-checked", String(button.dataset.themeChoice === selected));
+      button.setAttribute("aria-checked",
+        String(button.dataset.themeChoice === selected));
     });
-    try {
-      localStorage.setItem(THEME_KEY, selected);
-    } catch (error) {
-      console.warn("Theme preference could not be saved:", error);
-    }
+    try { localStorage.setItem(THEME_KEY, selected); } catch {}
   }
 
   let savedTheme = "dark";
-  try {
-    savedTheme = localStorage.getItem(THEME_KEY) || "dark";
-  } catch (error) {
-    console.warn("Theme preference could not be loaded:", error);
-  }
+  try { savedTheme = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
   applyTheme(savedTheme);
 
-  themeButtons.forEach(button => {
-    button.addEventListener("click", () => {
-      applyTheme(button.dataset.themeChoice);
-      moreMenu.open = false;
-    });
-  });
+  themeButtons.forEach(button => button.addEventListener("click", () => {
+    applyTheme(button.dataset.themeChoice);
+    moreMenu.open = false;
+  }));
 
   document.addEventListener("click", event => {
     if (!moreMenu.contains(event.target)) moreMenu.open = false;
   });
-
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") moreMenu.open = false;
+    if (event.key === "Escape") {
+      moreMenu.open = false;
+      if (authModal && !session) showAuth(false);
+    }
   });
-
-  let conversations = loadConversations();
-  let activeId = conversations[0]?.id || null;
-  let busy = false;
-  let controller = null;
 
   const stopButton = document.createElement("button");
   stopButton.type = "button";
@@ -244,31 +331,16 @@ footer{display:none}
 
   const actionStyles = document.createElement("style");
   actionStyles.textContent = `
-    .stop-generation {
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; padding: 0 13px; border: 1px solid var(--border);
-      border-radius: 22px; background: var(--surface);
-      color: var(--text); font-size: 13px; cursor: pointer;
-    }
-    .stop-generation[hidden], .send[hidden] { display: none !important; }
-    .message-actions {
-      display: flex; gap: 8px; margin-top: 9px;
-    }
-    .message-actions button {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 5px 10px;
-      background: var(--panel);
-      color: var(--text);
-      font-size: 12px;
-      cursor: pointer;
-      transition: background .15s ease, border-color .15s ease;
-    }
-    .message-actions button:hover {
-      border-color: var(--accent);
-      background: var(--side);
-    }
-    .message-actions button:disabled { opacity: .45; cursor: default; }
+    .stop-generation{display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;padding:0 13px;border:1px solid var(--border);
+      border-radius:22px;background:var(--surface);color:var(--text);
+      font-size:13px;cursor:pointer}
+    .stop-generation[hidden],.send[hidden]{display:none!important}
+    .message-actions{display:flex;gap:8px;margin-top:9px}
+    .message-actions button{border:1px solid var(--line);border-radius:8px;
+      padding:5px 10px;background:var(--panel);color:var(--text);
+      font-size:12px;cursor:pointer}
+    .message-actions button:disabled{opacity:.45;cursor:default}
   `;
   document.head.appendChild(actionStyles);
 
@@ -281,67 +353,60 @@ footer{display:none}
       "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   }
 
-  function loadConversations() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (!Array.isArray(saved)) return [];
-      return saved.filter(c =>
-        c && typeof c.id === "string" &&
-        Array.isArray(c.messages)
-      ).map(c => ({
-        id: c.id,
-        title: typeof c.title === "string" ? c.title : "Conversation",
-        createdAt: Number(c.createdAt) || Date.now(),
-        updatedAt: Number(c.updatedAt) || Date.now(),
-        messages: c.messages.filter(m =>
-          m && ["user", "assistant"].includes(m.role) &&
-          typeof m.content === "string"
-        )
-      }));
-    } catch {
-      return [];
-    }
+  function showAuth(show = true) {
+    authModal.hidden = !show;
+    if (show) document.getElementById("authEmail").focus();
   }
 
-  function saveConversations() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
-      return true;
-    } catch (error) {
-      console.error("Conversation storage error:", error);
-      alert("Could not save chat history. Your browser storage may be full or disabled.");
-      return false;
+  function setAuthMode(mode) {
+    authMode = mode;
+    const signup = mode === "signup";
+    document.getElementById("authHeading").textContent =
+      signup ? "Create your NEXORA account" : "Welcome to NEXORA AI";
+    document.getElementById("authDescription").textContent =
+      signup ? "Create an account to sync your conversations."
+             : "Sign in to access your saved conversations.";
+    document.getElementById("emailAuthButton").textContent =
+      signup ? "Create account" : "Sign in";
+    document.getElementById("authModeButton").textContent =
+      signup ? "Already have an account? Sign in"
+             : "Create a new account";
+    document.getElementById("authPassword").autocomplete =
+      signup ? "new-password" : "current-password";
+    authMessage.textContent = "";
+  }
+
+  document.getElementById("authModeButton").addEventListener("click", () => {
+    setAuthMode(authMode === "signin" ? "signup" : "signin");
+  });
+  document.getElementById("authCloseButton").addEventListener("click", () => {
+    if (session) showAuth(false);
+  });
+  authButton.addEventListener("click", () => {
+    if (session) {
+      if (confirm("Sign out of NEXORA AI?")) supabase.auth.signOut();
+    } else {
+      showAuth(true);
     }
+  });
+
+  async function apiFetch(path, options = {}) {
+    if (!supabase) throw new Error("Authentication is not configured.");
+    const token = session?.access_token;
+    if (!token) throw new Error("Please sign in to continue.");
+
+    const headers = new Headers(options.headers || {});
+    headers.set("Authorization", "Bearer " + token);
+    if (options.body) headers.set("Content-Type", "application/json");
+
+    const response = await fetch(path, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Request failed.");
+    return data;
   }
 
   function activeConversation() {
     return conversations.find(c => c.id === activeId) || null;
-  }
-
-  function createConversation() {
-    if (busy) return;
-    const conversation = {
-      id: makeId(),
-      title: "New Conversation",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      messages: []
-    };
-    conversations.unshift(conversation);
-    activeId = conversation.id;
-    saveConversations();
-    renderAll();
-    input.focus();
-    sidebar.classList.remove("open");
-  }
-
-  function addMessage(text, role) {
-    const el = document.createElement("div");
-    el.className = "message " + role;
-    el.textContent = text;
-    messagesEl.appendChild(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    return el;
   }
 
   function renderMessages() {
@@ -354,15 +419,12 @@ footer{display:none}
     }
 
     conversation.messages.forEach((message, index) => {
-      const el = addMessage(
-        message.content,
-        message.role === "user" ? "user" : "ai"
-      );
+      const el = addMessage(message.content,
+        message.role === "user" ? "user" : "ai");
 
       if (message.role === "assistant") {
         const actions = document.createElement("div");
         actions.className = "message-actions";
-
         const copy = document.createElement("button");
         copy.type = "button";
         copy.textContent = "Copy";
@@ -370,11 +432,8 @@ footer{display:none}
           try {
             await navigator.clipboard.writeText(message.content);
             copy.textContent = "Copied!";
-            setTimeout(() => { copy.textContent = "Copy"; }, 1500);
-          } catch (error) {
-            copy.textContent = "Copy failed";
-            setTimeout(() => { copy.textContent = "Copy"; }, 1500);
-          }
+          } catch { copy.textContent = "Copy failed"; }
+          setTimeout(() => { copy.textContent = "Copy"; }, 1500);
         });
         actions.appendChild(copy);
 
@@ -386,17 +445,23 @@ footer{display:none}
           regenerate.addEventListener("click", regenerateLastResponse);
           actions.appendChild(regenerate);
         }
-
         el.appendChild(actions);
       }
     });
-
     messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function addMessage(text, role) {
+    const el = document.createElement("div");
+    el.className = "message " + role;
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
   }
 
   function renderHistory() {
     historyList.replaceChildren();
-
     if (!conversations.length) {
       const empty = document.createElement("div");
       empty.className = "empty-history";
@@ -407,28 +472,22 @@ footer{display:none}
 
     conversations.forEach(conversation => {
       const row = document.createElement("div");
-      row.className = "history-item" + (conversation.id === activeId ? " active" : "");
-
+      row.className = "history-item" +
+        (conversation.id === activeId ? " active" : "");
       const open = document.createElement("button");
       open.type = "button";
       open.className = "history-open";
       open.textContent = conversation.title || "Conversation";
-      open.title = conversation.title || "Conversation";
-      open.addEventListener("click", () => {
-        if (busy) return;
-        activeId = conversation.id;
-        renderAll();
-        sidebar.classList.remove("open");
-      });
+      open.title = open.textContent;
+      open.addEventListener("click", () => openConversation(conversation.id));
 
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "delete-chat";
       remove.textContent = "×";
       remove.title = "Delete conversation";
-      remove.setAttribute("aria-label", "Delete " + (conversation.title || "conversation"));
+      remove.setAttribute("aria-label", "Delete " + open.textContent);
       remove.addEventListener("click", () => deleteConversation(conversation.id));
-
       row.append(open, remove);
       historyList.appendChild(row);
     });
@@ -441,28 +500,103 @@ footer{display:none}
     renderHistory();
   }
 
-  function deleteConversation(id) {
+  async function refreshUsage() {
+    try {
+      const data = await apiFetch("/api/me");
+      if (usageLabel) {
+        usageLabel.textContent = `${data.used}/${data.limit} free messages today`;
+      }
+    } catch (error) {
+      console.warn("Usage refresh failed:", error.message);
+    }
+  }
+
+  async function openConversation(id) {
     if (busy) return;
     const conversation = conversations.find(c => c.id === id);
     if (!conversation) return;
+    activeId = id;
 
-    if (!confirm('Delete "' + (conversation.title || "Conversation") + '" permanently from this browser?')) return;
+    try {
+      const data = await apiFetch("/api/conversations/" + encodeURIComponent(id));
+      conversation.title = data.conversation?.title || conversation.title;
+      conversation.messages = (data.messages || []).map(m => ({
+        role: m.role,
+        content: m.content
+      }));
+      conversation.cloud = true;
+    } catch (error) {
+      alert(error.message);
+    }
 
-    conversations = conversations.filter(c => c.id !== id);
-    if (activeId === id) activeId = conversations[0]?.id || null;
-    saveConversations();
     renderAll();
+    sidebar.classList.remove("open");
   }
 
-  document.getElementById("newChat").addEventListener("click", createConversation);
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    sidebar.classList.toggle("open");
-  });
+  async function loadCloudConversations() {
+    conversations = [];
+    activeId = null;
+    renderAll();
 
-  async function requestAI(conversation) {
+    const data = await apiFetch("/api/conversations");
+    conversations = (data.conversations || []).map(c => ({
+      id: c.id,
+      title: c.title || "Conversation",
+      createdAt: Date.parse(c.createdAt) || Date.now(),
+      updatedAt: Date.parse(c.updatedAt) || Date.now(),
+      messages: [],
+      cloud: true
+    }));
+    activeId = conversations[0]?.id || null;
+    renderAll();
+
+    if (activeId) await openConversation(activeId);
+    await refreshUsage();
+  }
+
+  function createConversation() {
+    if (busy || !session) return;
+    const conversation = {
+      id: makeId(),
+      title: "New Conversation",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: [],
+      cloud: false
+    };
+    conversations.unshift(conversation);
+    activeId = conversation.id;
+    renderAll();
+    input.focus();
+    sidebar.classList.remove("open");
+  }
+
+  async function deleteConversation(id) {
+    if (busy) return;
+    const conversation = conversations.find(c => c.id === id);
+    if (!conversation) return;
+    if (!confirm('Delete "' + (conversation.title || "Conversation") + '" permanently?')) return;
+
+    try {
+      if (conversation.cloud) {
+        await apiFetch("/api/conversations/" + encodeURIComponent(id), {
+          method: "DELETE"
+        });
+      }
+      conversations = conversations.filter(c => c.id !== id);
+      if (activeId === id) activeId = conversations[0]?.id || null;
+      renderAll();
+      if (activeId && !activeConversation()?.messages.length) {
+        await openConversation(activeId);
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function requestAI(conversation, prompt, regenerate = false) {
     busy = true;
     controller = new AbortController();
-
     send.disabled = true;
     send.hidden = true;
     stopButton.hidden = false;
@@ -470,17 +604,17 @@ footer{display:none}
     renderAll();
 
     try {
-      // Full history remains stored locally; API receives the last 8 messages.
-      const context = conversation.messages.slice(-8);
-      const response = await fetch("/api/chat", {
+      const data = await apiFetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: context }),
+        body: JSON.stringify({
+          prompt,
+          conversationId: conversation.id,
+          title: conversation.title,
+          regenerate
+        }),
         signal: controller.signal
       });
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Request failed.");
       if (typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error("The AI returned an empty response.");
       }
@@ -489,51 +623,52 @@ footer{display:none}
         role: "assistant",
         content: data.reply.trim()
       });
+      conversation.cloud = true;
       conversation.updatedAt = Date.now();
-      saveConversations();
+      await refreshUsage();
     } catch (error) {
       if (error.name !== "AbortError") {
         console.error("NEXORA chat error:", error);
         conversation.messages.push({
           role: "assistant",
-          content: "Sorry, I couldn't get a response. Your message is saved. Please try again."
+          content: error.message || "Sorry, I couldn't get a response. Please try again."
         });
-        conversation.updatedAt = Date.now();
-        saveConversations();
       }
     } finally {
       busy = false;
       controller = null;
-      send.disabled = false;
+      send.disabled = !session;
       send.hidden = false;
       stopButton.hidden = true;
-      input.disabled = false;
+      input.disabled = !session;
       send.textContent = "↑";
       renderAll();
-      input.focus();
+      if (session) input.focus();
     }
   }
 
   function regenerateLastResponse() {
-    if (busy) return;
-
+    if (busy || !session) return;
     const conversation = activeConversation();
-    if (!conversation || !conversation.messages.length) return;
+    if (!conversation || conversation.messages.length < 2) return;
 
     const last = conversation.messages[conversation.messages.length - 1];
-    if (last.role !== "assistant") return;
+    const previous = conversation.messages[conversation.messages.length - 2];
+    if (last.role !== "assistant" || previous.role !== "user") return;
 
     conversation.messages.pop();
-    conversation.updatedAt = Date.now();
-    saveConversations();
     renderAll();
-    requestAI(conversation);
+    requestAI(conversation, previous.content, true);
   }
 
   form.addEventListener("submit", event => {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || busy) return;
+    if (!session) {
+      showAuth(true);
+      return;
+    }
 
     if (!activeConversation()) {
       const conversation = {
@@ -541,7 +676,8 @@ footer{display:none}
         title: "New Conversation",
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        messages: []
+        messages: [],
+        cloud: false
       };
       conversations.unshift(conversation);
       activeId = conversation.id;
@@ -549,23 +685,129 @@ footer{display:none}
 
     const conversation = activeConversation();
     conversation.messages.push({ role: "user", content: text });
-
     if (conversation.title === "New Conversation") {
-      conversation.title = text.length > 38
-        ? text.slice(0, 38) + "…"
-        : text;
+      conversation.title = text.length > 38 ? text.slice(0, 38) + "…" : text;
     }
-
     conversation.updatedAt = Date.now();
     input.value = "";
-    saveConversations();
     renderAll();
-    requestAI(conversation);
+    requestAI(conversation, text, false);
   });
 
+  document.getElementById("newChat").addEventListener("click", createConversation);
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    sidebar.classList.toggle("open");
+  });
+
+  document.getElementById("authForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!supabase) return;
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const button = document.getElementById("emailAuthButton");
+    button.disabled = true;
+    authMessage.textContent = "Please wait…";
+
+    try {
+      const result = authMode === "signup"
+        ? await supabase.auth.signUp({ email, password })
+        : await supabase.auth.signInWithPassword({ email, password });
+
+      if (result.error) throw result.error;
+      if (authMode === "signup" && !result.data.session) {
+        authMessage.textContent =
+          "Account created. Check your email to confirm, then sign in.";
+      } else {
+        authMessage.textContent = "Signed in successfully.";
+      }
+    } catch (error) {
+      authMessage.textContent = error.message || "Authentication failed.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("googleAuthButton").addEventListener("click", async () => {
+    if (!supabase) return;
+    authMessage.textContent = "Redirecting to Google…";
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/" }
+    });
+    if (error) authMessage.textContent = error.message;
+  });
+
+  async function applySession(nextSession) {
+    session = nextSession;
+    const signedIn = !!session;
+    authButton.textContent = signedIn ? "Sign out" : "Sign in";
+    accountStatus.textContent = signedIn
+      ? "● " + (session.user.email || "SIGNED IN")
+      : "● SIGN IN REQUIRED";
+    input.disabled = !signedIn;
+    send.disabled = !signedIn;
+    input.placeholder = signedIn
+      ? "Ask NEXORA AI anything..."
+      : "Sign in to start chatting";
+
+    if (usageLabel) usageLabel.remove();
+    usageLabel = document.createElement("span");
+    usageLabel.className = "usage-label";
+    accountStatus.after(usageLabel);
+
+    if (signedIn) {
+      showAuth(false);
+      try {
+        await loadCloudConversations();
+      } catch (error) {
+        console.error("Cloud history load failed:", error);
+        accountStatus.textContent = "● CONNECTION ERROR";
+        alert("Could not load your cloud history: " + error.message);
+      }
+    } else {
+      conversations = [];
+      activeId = null;
+      renderAll();
+      usageLabel.textContent = "";
+      showAuth(true);
+    }
+  }
+
+  async function initialize() {
+    try {
+      const response = await fetch("/api/config", { cache: "no-store" });
+      const config = await response.json();
+      if (!response.ok) throw new Error(config.error || "Auth configuration unavailable.");
+      if (!window.supabase?.createClient) {
+        throw new Error("Supabase client could not load. Check your internet connection.");
+      }
+
+      supabase = window.supabase.createClient(
+        config.supabaseUrl,
+        config.supabaseKey
+      );
+
+      const { data } = await supabase.auth.getSession();
+      await applySession(data.session);
+
+      supabase.auth.onAuthStateChange((_event, nextSession) => {
+        void applySession(nextSession);
+      });
+    } catch (error) {
+      console.error("NEXORA initialization failed:", error);
+      accountStatus.textContent = "● AUTH SETUP ERROR";
+      authMessage.textContent = error.message;
+      showAuth(true);
+    }
+  }
 
   renderAll();
+  input.disabled = true;
+  send.disabled = true;
+  setAuthMode("signin");
+  void initialize();
 })();
+
 </script>
 </body>
 </html>
