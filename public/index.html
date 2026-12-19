@@ -1380,9 +1380,8 @@ body {
   send.disabled = true;
   setAuthMode("signin");
 
-  // Show sign-in immediately while authentication initializes.
-  showAuth(true);
-
+  // Keep the modal hidden until authentication and Google button
+  // initialization finish. applySession(null) opens it only once.
   void initialize();
 })();
 
