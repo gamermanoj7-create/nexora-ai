@@ -8,7 +8,7 @@
 <meta name="description" content="NEXORA AI is an intelligent assistant by NEXORA Technologies.">
 <style>
 
-:root{color-scheme:dark;--bg:#212121;--side:#171717;--panel:#303030;--line:#383838;--text:#ececec;--muted:#a1a1aa;--accent:#9291ff}
+:root{color-scheme:light;--bg:#f7f7f8;--side:#eceef2;--panel:#ffffff;--line:#d8dbe2;--text:#20232b;--muted:#737987;--accent:#5555c9}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Arial,sans-serif}
 body{height:100dvh;overflow:hidden}
@@ -810,18 +810,7 @@ body {
     <div class="logo">NEXORA<span>.</span></div>
   </div>
   <div class="header-right" style="display:flex;align-items:center;gap:12px">
-    <details class="more-menu" id="moreMenu">
-      <summary class="more-trigger" aria-label="More options" title="More options">⋮</summary>
-      <div class="more-panel">
-        <div class="menu-heading">Appearance</div>
-        <button class="theme-choice" type="button" data-theme-choice="light" role="menuitemradio">
-          <span>☀️ Light</span><span class="check">✓</span>
-        </button>
-        <button class="theme-choice" type="button" data-theme-choice="dark" role="menuitemradio">
-          <span>🌙 Dark</span><span class="check">✓</span>
-        </button>
-      </div>
-    </details>
+    <details id="moreMenu" hidden></details>
     <div class="status" id="accountStatus">● SIGN IN REQUIRED</div>
     <button class="auth-button" id="authButton" type="button">Sign in</button>
   </div>
@@ -904,19 +893,12 @@ body {
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
 
-  function applyTheme(theme) {
-    const selected = theme === "light" ? "light" : "dark";
-    document.documentElement.dataset.theme = selected;
-    themeButtons.forEach(button => {
-      button.setAttribute("aria-checked",
-        String(button.dataset.themeChoice === selected));
-    });
-    try { localStorage.setItem(THEME_KEY, selected); } catch {}
+  function applyTheme() {
+    document.documentElement.dataset.theme = "light";
+    try { localStorage.setItem(THEME_KEY, "light"); } catch {}
   }
 
-  let savedTheme = "dark";
-  try { savedTheme = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
-  applyTheme(savedTheme);
+  applyTheme();
 
   themeButtons.forEach(button => button.addEventListener("click", () => {
     applyTheme(button.dataset.themeChoice);
