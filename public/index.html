@@ -890,6 +890,7 @@ body {
   let conversations = [];
   let activeId = null;
   let busy = false;
+  let searchEnabled = false;
   let controller = null;
   let authMode = "signin";
   let usageLabel = null;
@@ -925,13 +926,38 @@ body {
   stopButton.setAttribute("aria-label", "Stop generating");
   form.appendChild(stopButton);
 
+  const searchToggle = document.createElement("button");
+  searchToggle.type = "button";
+  searchToggle.className = "web-search-toggle";
+  searchToggle.textContent = "Search";
+  searchToggle.setAttribute("aria-label", "Toggle web search");
+  searchToggle.setAttribute("aria-pressed", "false");
+  searchToggle.title = "Search the web for this question";
+  form.insertBefore(searchToggle, send);
+
+  searchToggle.addEventListener("click", () => {
+    if (busy) return;
+    searchEnabled = !searchEnabled;
+    searchToggle.setAttribute("aria-pressed", String(searchEnabled));
+    searchToggle.classList.toggle("active", searchEnabled);
+  });
+
   const actionStyles = document.createElement("style");
   actionStyles.textContent = `
+    .web-search-toggle{flex:0 0 auto;padding:8px 11px;border:1px solid var(--border);
+      border-radius:18px;background:var(--panel);color:var(--muted);
+      font-size:12px;font-weight:600;cursor:pointer}
+    .web-search-toggle.active{background:#e8f1ff;color:#1557b0;border-color:#8bb8f5}
+    .web-search-toggle:disabled{opacity:.5;cursor:default}
     .stop-generation{display:flex;align-items:center;justify-content:center;
       flex-shrink:0;padding:0 13px;border:1px solid var(--border);
       border-radius:22px;background:var(--surface);color:var(--text);
       font-size:13px;cursor:pointer}
     .stop-generation[hidden],.send[hidden]{display:none!important}
+    .web-search-sources{display:grid;gap:6px;margin-top:12px;padding:10px 12px;
+      border:1px solid var(--line);border-radius:10px;font-size:12px}
+    .web-search-heading{font-weight:700;color:var(--text)}
+    .web-search-sources a{color:var(--accent);overflow-wrap:anywhere;text-decoration:underline}
     .message-actions{display:flex;gap:8px;margin-top:9px}
     .message-actions button{border:1px solid var(--line);border-radius:8px;
       padding:5px 10px;background:var(--panel);color:var(--text);
@@ -1189,6 +1215,32 @@ body {
         message.role === "user" ? "user" : "ai");
 
       if (message.role === "assistant") {
+        if (Array.isArray(message.sources) && message.sources.length) {
+          const sourceBox = document.createElement("div");
+          sourceBox.className = "web-search-sources";
+
+          const sourceHeading = document.createElement("div");
+          sourceHeading.className = "web-search-heading";
+          sourceHeading.textContent = "Web sources";
+          sourceBox.appendChild(sourceHeading);
+
+          message.sources.slice(0, 5).forEach((source, sourceIndex) => {
+            try {
+              const parsed = new URL(source.url);
+              if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+
+              const link = document.createElement("a");
+              link.href = parsed.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = `[${sourceIndex + 1}] ${String(source.title || "Web source").slice(0, 200)}`;
+              sourceBox.appendChild(link);
+            } catch {}
+          });
+
+          if (sourceBox.querySelector("a")) el.appendChild(sourceBox);
+        }
+
         const actions = document.createElement("div");
         actions.className = "message-actions";
         const copy = document.createElement("button");
@@ -1360,14 +1412,17 @@ body {
     }
   }
 
-  async function requestAI(conversation, prompt, regenerate = false) {
+  async function requestAI(conversation, prompt, regenerate = false, useSearch = false, previousAssistant = null) {
     busy = true;
     controller = new AbortController();
     send.disabled = true;
+    searchToggle.disabled = true;
     send.hidden = true;
     stopButton.hidden = false;
     input.disabled = true;
     renderAll();
+
+    let responseAdded = false;
 
     try {
       const data = await apiFetch("/api/chat", {
@@ -1376,7 +1431,8 @@ body {
           prompt,
           conversationId: conversation.id,
           title: conversation.title,
-          regenerate
+          regenerate,
+          search: useSearch
         }),
         signal: controller.signal
       });
@@ -1387,14 +1443,27 @@ body {
 
       conversation.messages.push({
         role: "assistant",
-        content: data.reply.trim()
+        content: data.reply.trim(),
+        search: useSearch,
+        sources: Array.isArray(data.sources) ? data.sources.slice(0, 5) : []
       });
+      responseAdded = true;
       conversation.cloud = true;
       conversation.updatedAt = Date.now();
       await refreshUsage();
     } catch (error) {
       if (error.name !== "AbortError") {
         console.error("NEXORA chat error:", error);
+      }
+
+      if (regenerate && previousAssistant && !responseAdded) {
+        // Restore the previous answer if regeneration failed or was stopped.
+        conversation.messages.push(previousAssistant);
+
+        if (error.name !== "AbortError") {
+          alert("Regenerate failed: " + (error.message || "Please try again."));
+        }
+      } else if (error.name !== "AbortError") {
         conversation.messages.push({
           role: "assistant",
           content: error.message || "Sorry, I couldn't get a response. Please try again."
@@ -1404,6 +1473,7 @@ body {
       busy = false;
       controller = null;
       send.disabled = !session;
+      searchToggle.disabled = false;
       send.hidden = false;
       stopButton.hidden = true;
       input.disabled = !session;
@@ -1422,9 +1492,11 @@ body {
     const previous = conversation.messages[conversation.messages.length - 2];
     if (last.role !== "assistant" || previous.role !== "user") return;
 
+    const repeatSearch = last.search === true;
+    const previousAssistant = last;
     conversation.messages.pop();
     renderAll();
-    requestAI(conversation, previous.content, true);
+    requestAI(conversation, previous.content, true, repeatSearch, previousAssistant);
   }
 
   form.addEventListener("submit", event => {
@@ -1457,7 +1529,7 @@ body {
     conversation.updatedAt = Date.now();
     input.value = "";
     renderAll();
-    requestAI(conversation, text, false);
+    requestAI(conversation, text, false, searchEnabled);
   });
 
   document.getElementById("newChat").addEventListener("click", createConversation);
