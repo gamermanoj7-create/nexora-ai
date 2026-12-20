@@ -657,57 +657,6 @@ body {
   let googleButtonReadyIframe = null;
   const googleButtonLoadedIframes = new WeakSet();
 
-  // Keep the Google button hidden until its current iframe is fully loaded.
-  let googleButtonVisibleIframe = null;
-  const googleButtonElement = document.getElementById("googleBtn");
-
-  function revealGoogleButtonWhenReady(frame) {
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (
-        googleButtonElement &&
-        googleButtonElement.querySelector("iframe") === frame &&
-        googleButtonLoadedIframes.has(frame)
-      ) {
-        googleButtonVisibleIframe = frame;
-        googleButtonElement.classList.add("is-ready");
-      }
-    }));
-  }
-
-  if (googleButtonElement) {
-    const googleButtonVisibilityObserver = new MutationObserver(() => {
-      const frame = googleButtonElement.querySelector("iframe");
-
-      if (frame !== googleButtonVisibleIframe) {
-        googleButtonElement.classList.remove("is-ready");
-        googleButtonVisibleIframe = null;
-
-        if (frame && googleButtonLoadedIframes.has(frame)) {
-          revealGoogleButtonWhenReady(frame);
-        }
-      }
-    });
-
-    googleButtonVisibilityObserver.observe(googleButtonElement, {
-      childList: true,
-      subtree: true
-    });
-  }
-
-  document.addEventListener("load", event => {
-    const frame = event.target;
-
-    if (
-      frame instanceof HTMLIFrameElement &&
-      frame.closest("#googleBtn")
-    ) {
-      googleButtonLoadedIframes.add(frame);
-      revealGoogleButtonWhenReady(frame);
-    }
-  }, true);
-
-  let googleButtonRenderedWidth = 0;
-
   function applyTheme(theme) {
     const selected = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = selected;
@@ -807,176 +756,29 @@ body {
     }
   }
 
-  // Google first paints a generic inline button, then replaces it with
-  // its accounts.google.com iframe button. Wait for that DOM replacement
-  // to settle before revealing the auth modal.
-  function waitForGoogleButtonStable(googleBtn, timeoutMs = 3000) {
-    const currentIframe = () => googleBtn.querySelector("iframe");
+  function showAuth(show = true) {
+    if (!show) {
+      authModal.classList.add("is-closed");
+      authModal.setAttribute("aria-hidden", "true");
+      authModal.inert = true;
+      return Promise.resolve();
+    }
 
     if (
-      googleButtonReadyIframe &&
-      googleButtonReadyIframe === currentIframe()
+      !authModal.classList.contains("is-closed") &&
+      authModal.getAttribute("aria-hidden") === "false"
     ) {
       return Promise.resolve();
     }
 
-    return new Promise(resolve => {
-      let observer = null;
-      let timeout = null;
-      let quietTimer = null;
-      let mutationVersion = 0;
-      let finished = false;
+    authModal.classList.remove("is-closed");
+    authModal.setAttribute("aria-hidden", "false");
+    authModal.inert = false;
 
-      const finish = ready => {
-        if (finished) return;
-        finished = true;
+    // Render the official Google button only if it has not been rendered.
+    renderGoogleButton();
 
-        if (observer) observer.disconnect();
-        if (quietTimer) clearTimeout(quietTimer);
-        if (timeout) clearTimeout(timeout);
-
-        if (ready) {
-          const iframe = currentIframe();
-          if (iframe && googleButtonLoadedIframes.has(iframe)) {
-            googleButtonReadyIframe = iframe;
-          }
-        }
-
-        resolve();
-      };
-
-      const scheduleStableCheck = () => {
-        const iframe = currentIframe();
-
-        // The current iframe itself must have completed loading.
-        if (!iframe || !googleButtonLoadedIframes.has(iframe)) return;
-
-        if (quietTimer) clearTimeout(quietTimer);
-        const checkedVersion = mutationVersion;
-
-        quietTimer = setTimeout(() => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              if (finished) return;
-
-              const latestIframe = currentIframe();
-
-              if (
-                checkedVersion !== mutationVersion ||
-                latestIframe !== iframe
-              ) {
-                scheduleStableCheck();
-                return;
-              }
-
-              if (googleButtonLoadedIframes.has(iframe)) {
-                finish(true);
-              }
-            });
-          });
-        }, 160);
-      };
-
-      observer = new MutationObserver(() => {
-        mutationVersion++;
-        scheduleStableCheck();
-      });
-
-      observer.observe(googleBtn, {
-        childList: true,
-        subtree: true,
-        characterData: true
-      });
-
-      // Handles an iframe that loaded before this modal was opened.
-      scheduleStableCheck();
-
-      // Fail open so a slow Google network cannot permanently block login.
-      timeout = setTimeout(() => finish(false), timeoutMs);
-    });
-  }
-
-  let authOpeningPromise = null;
-  let authOpeningToken = 0;
-
-  function showAuth(show = true) {
-    if (!show) {
-      authOpeningToken++;
-      authOpeningPromise = null;
-      authModal.classList.add("is-closed");
-      authModal.setAttribute("aria-hidden", "true");
-      authModal.inert = true;
-      authModal.style.visibility = "";
-      authModal.style.pointerEvents = "";
-      return;
-    }
-
-    // Avoid reopening an already visible auth modal.
-    // Duplicate Supabase session events must not cause flicker.
-    if (
-      !authModal.classList.contains("is-closed") &&
-      authModal.getAttribute("aria-hidden") === "false" &&
-      authModal.style.visibility !== "hidden"
-    ) return Promise.resolve();
-
-    if (authOpeningPromise) return authOpeningPromise;
-
-    const openingToken = ++authOpeningToken;
-
-    const openingPromise = (async () => {
-      // Keep layout active while Google creates and paints its iframe.
-      authModal.classList.remove("is-closed");
-      authModal.setAttribute("aria-hidden", "false");
-      authModal.inert = false;
-      authModal.style.visibility = "hidden";
-      authModal.style.pointerEvents = "none";
-
-      try {
-        const googleBtn = document.getElementById("googleBtn");
-
-        // Render if needed, but never block the auth modal on
-        // a cross-origin Google iframe load event.
-        renderGoogleButton();
-
-        // Always allow browser paint frames before revealing the modal,
-        // including when the Google iframe was already loaded.
-        await new Promise(resolve => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        });
-      } finally {
-        if (openingToken === authOpeningToken) {
-          authModal.style.visibility = "";
-          authModal.style.pointerEvents = "";
-          document.getElementById("authEmail").focus();
-        }
-      }
-    })();
-
-    authOpeningPromise = openingPromise;
-
-    void openingPromise.then(
-      () => {
-        if (
-          openingToken === authOpeningToken &&
-          authOpeningPromise === openingPromise
-        ) {
-          authOpeningPromise = null;
-        }
-      },
-      error => {
-        if (
-          openingToken === authOpeningToken &&
-          authOpeningPromise === openingPromise
-        ) {
-          authOpeningPromise = null;
-          authModal.style.visibility = "";
-          authModal.style.pointerEvents = "";
-        }
-        console.error("Auth modal opening failed:", error);
-      }
-    );
-
-    return openingPromise;
+    return Promise.resolve();
   }
 
   window.addEventListener("resize", () => {
