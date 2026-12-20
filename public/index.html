@@ -2463,7 +2463,10 @@ body {
       input.disabled = !session;
       send.textContent = "↑";
       renderAll();
-      if (session) input.focus();
+      // Avoid reopening the mobile keyboard after every AI response.
+      if (session && window.matchMedia("(min-width: 701px)").matches) {
+        input.focus();
+      }
     }
   }
 
@@ -2495,9 +2498,8 @@ body {
       Math.round(height) + "px"
     );
 
-    if (document.activeElement === input) {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
+    // Do not force-scroll the chat when the mobile keyboard resizes
+    // the visual viewport. Message rendering handles chat auto-scroll.
   }
 
   updateNexoraViewport();
