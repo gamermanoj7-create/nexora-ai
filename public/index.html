@@ -576,6 +576,231 @@ body {
   cursor: wait;
 }
 
+
+
+/* NEXORA MODERN PREMIUM LOGIN — CSS ONLY */
+.auth-modal {
+  padding: 18px !important;
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(126,112,255,.20), transparent 55%),
+    rgba(5,7,18,.84) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+.auth-modal .auth-card {
+  position: relative;
+  isolation: isolate;
+  width: min(100% - 8px, 420px) !important;
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  padding: 30px 26px 24px !important;
+  border: 1px solid rgba(174,166,255,.27) !important;
+  border-radius: 25px !important;
+  background: linear-gradient(
+    145deg,
+    #292b40 0%,
+    #202234 55%,
+    #292640 100%
+  ) !important;
+  color: #f5f4ff !important;
+  box-shadow:
+    0 30px 90px rgba(0,0,0,.62),
+    0 0 45px rgba(124,108,255,.13),
+    inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+
+.auth-modal .auth-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(185,177,255,.9),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.auth-modal .auth-card::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -100px;
+  right: -90px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: rgba(129,110,255,.17);
+  filter: blur(42px);
+  pointer-events: none;
+}
+
+.auth-modal .auth-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-modal .auth-card h2 {
+  margin-bottom: 10px;
+  color: #fff;
+  font-size: clamp(23px, 6vw, 29px);
+  font-weight: 780;
+  line-height: 1.3;
+  letter-spacing: -.9px;
+}
+
+.auth-modal .auth-card > p {
+  color: #b9bbce;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.auth-modal #authForm {
+  gap: 12px;
+  margin-top: 23px;
+}
+
+.auth-modal #authForm input {
+  min-height: 54px;
+  padding: 0 16px;
+  border: 1px solid rgba(190,190,220,.16);
+  border-radius: 13px;
+  background: rgba(10,12,25,.48);
+  color: #fff;
+  font-size: 15px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.auth-modal #authForm input::placeholder {
+  color: #9295aa;
+}
+
+.auth-modal #authForm input:focus {
+  border-color: #958cff;
+  box-shadow: 0 0 0 3px rgba(139,127,255,.17);
+  outline: none;
+}
+
+.auth-modal #authForm button.primary {
+  min-height: 53px;
+  margin-top: 3px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 13px;
+  background: linear-gradient(115deg, #9a91ff, #7166ed);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+  box-shadow: 0 9px 25px rgba(112,99,237,.25);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.auth-modal #authForm button.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(112,99,237,.35);
+}
+
+.auth-modal .auth-divider {
+  margin: 23px 0 13px;
+  color: #a9a9c0;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.auth-modal .auth-divider::before,
+.auth-modal .auth-divider::after {
+  background: rgba(190,190,220,.18);
+}
+
+.auth-modal .google-oauth-button {
+  min-height: 50px;
+  margin-top: 12px !important;
+  overflow: hidden;
+  border-radius: 12px !important;
+}
+
+.auth-modal .google-oauth-button iframe {
+  max-width: 100%;
+}
+
+.auth-modal #authModeButton {
+  min-height: 46px;
+  margin-top: 14px;
+  border: 0;
+  background: transparent;
+  color: #aaa2ff;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.auth-modal #authModeButton:hover {
+  color: #d0cbff;
+  text-decoration: underline;
+}
+
+.auth-modal .auth-card #authCloseButton {
+  min-height: 46px;
+  margin-top: 8px;
+  border: 1px solid rgba(190,190,220,.19);
+  border-radius: 12px;
+  background: rgba(255,255,255,.045);
+  color: #c7c8d8;
+  font-size: 14px;
+  transition: background .18s ease;
+}
+
+.auth-modal .auth-card #authCloseButton:hover {
+  background: rgba(255,255,255,.10);
+}
+
+.auth-modal .auth-message {
+  color: #c9c5ff;
+  font-size: 12px;
+}
+
+.auth-modal .auth-card button:focus-visible {
+  outline: 2px solid #a69eff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .auth-modal {
+    padding: 12px !important;
+  }
+
+  .auth-modal .auth-card {
+    width: 100% !important;
+    padding: 26px 20px 21px !important;
+    border-radius: 22px !important;
+  }
+
+  .auth-modal .auth-card h2 {
+    font-size: 24px;
+  }
+}
+
+@media (max-height: 620px) {
+  .auth-modal .auth-card {
+    max-height: 94dvh;
+    padding-top: 20px !important;
+    padding-bottom: 18px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-modal .auth-card *,
+  .auth-modal .auth-card *::before,
+  .auth-modal .auth-card *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* END NEXORA MODERN PREMIUM LOGIN */
+
 </style>
 </head>
 <body>
