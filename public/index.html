@@ -1312,8 +1312,52 @@ body {
     }
   }
 
+  async function handleGoogleAccessToken(tokenResponse) {
+    if (!tokenResponse?.access_token) {
+      googleLoginInProgress = false;
+      authMessage.textContent =
+        tokenResponse?.error_description || "Google did not return an access token.";
+      return;
+    }
+
+    try {
+      authMessage.textContent = "Verifying your Google account…";
+      const response = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ accessToken: tokenResponse.access_token })
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.sessionToken || !data.user?.email) {
+        throw new Error(data.error || "Google sign-in verification failed.");
+      }
+
+      const googleSession = {
+        access_token: data.sessionToken,
+        user: data.user,
+        expiresAt: data.expiresAt,
+        provider: "google"
+      };
+
+      localStorage.setItem(
+        "nexora-google-session-v1",
+        JSON.stringify(googleSession)
+      );
+
+      googleLoginInProgress = false;
+      await applySession(googleSession);
+    } catch (error) {
+      console.error("Google access-token sign-in failed:", error);
+      authMessage.textContent =
+        error.message || "Google sign-in failed. Please try again.";
+      googleLoginInProgress = false;
+    }
+  }
+
   googleOAuthButton.addEventListener("click", () => {
-    if (!googleIdentityReady || !window.google?.accounts?.id) {
+    if (!googleClientId || !window.google?.accounts?.oauth2) {
       authMessage.textContent =
         "Google sign-in is still loading. Please try again.";
       return;
@@ -1324,23 +1368,24 @@ body {
     authMessage.textContent = "Opening Google sign-in…";
 
     try {
-      window.google.accounts.id.prompt(notification => {
-        if (
-          notification.isNotDisplayed() ||
-          notification.isSkippedMoment()
-        ) {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: googleClientId,
+        scope: "openid email profile",
+        callback: handleGoogleAccessToken,
+        error_callback: error => {
+          console.error("Google OAuth popup failed:", error);
           googleLoginInProgress = false;
           authMessage.textContent =
-            "Google sign-in prompt is unavailable in this browser. Please try again or use email sign-in.";
-        } else if (notification.isDismissedMoment()) {
-          googleLoginInProgress = false;
+            error?.message || "Google sign-in popup was blocked. Allow popups and try again.";
         }
       });
+
+      tokenClient.requestAccessToken({ prompt: "select_account" });
     } catch (error) {
-      console.error("Google sign-in prompt failed:", error);
+      console.error("Google OAuth popup could not start:", error);
       googleLoginInProgress = false;
       authMessage.textContent =
-        "Google sign-in could not be opened. Please try again.";
+        "Google sign-in could not be opened. Please allow popups and try again.";
     }
   });
 

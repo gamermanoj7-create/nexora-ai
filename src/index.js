@@ -152,12 +152,78 @@ async function verifyGoogleIdToken(token, clientId) {
   return claims;
 }
 
+async function verifyGoogleAccessToken(accessToken, clientId) {
+  if (typeof accessToken !== "string" || accessToken.length > 8192 || !clientId) {
+    throw new Error("Invalid Google access-token request.");
+  }
+
+  const tokenInfoResponse = await fetch(
+    "https://oauth2.googleapis.com/tokeninfo?access_token=" +
+      encodeURIComponent(accessToken),
+    { headers: { "Accept": "application/json" } }
+  );
+
+  const tokenInfo = await tokenInfoResponse.json().catch(() => ({}));
+  if (!tokenInfoResponse.ok) {
+    throw new Error("Google access token is invalid or expired.");
+  }
+
+  const audience = tokenInfo.audience || tokenInfo.issued_to;
+  const scopes = new Set(String(tokenInfo.scope || "").split(/\s+/).filter(Boolean));
+  const expiresIn = Number(tokenInfo.expires_in);
+
+  if (
+    audience !== clientId ||
+    (tokenInfo.issued_to && tokenInfo.issued_to !== clientId) ||
+    !Number.isFinite(expiresIn) ||
+    expiresIn <= 0 ||
+    !scopes.has("openid") ||
+    !scopes.has("email") ||
+    typeof tokenInfo.user_id !== "string" ||
+    !tokenInfo.user_id
+  ) {
+    throw new Error("Google access-token verification failed.");
+  }
+
+  const userInfoResponse = await fetch(
+    "https://openidconnect.googleapis.com/v1/userinfo",
+    {
+      headers: {
+        "Accept": "application/json",
+        "Authorization": "Bearer " + accessToken
+      }
+    }
+  );
+
+  const profile = await userInfoResponse.json().catch(() => ({}));
+
+  if (
+    !userInfoResponse.ok ||
+    profile.sub !== tokenInfo.user_id ||
+    typeof profile.email !== "string" ||
+    !profile.email ||
+    profile.email_verified !== true
+  ) {
+    throw new Error("Google account identity could not be verified.");
+  }
+
+  return { sub: profile.sub, email: profile.email };
+}
+
 async function createGoogleSession(request, env) {
   try {
     const body = await request.json();
     let idToken = body.credential;
+    let claims = null;
 
-    if (typeof body.code === "string" && body.code.length > 0) {
+    if (typeof body.accessToken === "string" && body.accessToken.length > 0) {
+      claims = await verifyGoogleAccessToken(
+        body.accessToken,
+        env.GOOGLE_CLIENT_ID
+      );
+    }
+
+    if (!claims && typeof body.code === "string" && body.code.length > 0) {
       if (!env.GOOGLE_CLIENT_SECRET) {
         throw new Error("Google OAuth client secret is not configured.");
       }
@@ -182,10 +248,12 @@ async function createGoogleSession(request, env) {
       idToken = tokenData.id_token;
     }
 
-    const claims = await verifyGoogleIdToken(
-      idToken,
-      env.GOOGLE_CLIENT_ID
-    );
+    if (!claims) {
+      claims = await verifyGoogleIdToken(
+        idToken,
+        env.GOOGLE_CLIENT_ID
+      );
+    }
 
     const user = {
       id: "google:" + claims.sub,
