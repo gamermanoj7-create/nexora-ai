@@ -164,28 +164,43 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
   );
 
   const tokenInfo = await tokenInfoResponse.json().catch(() => ({}));
+
   if (!tokenInfoResponse.ok) {
-    throw new Error("Google access token is invalid or expired.");
+    console.error("GOOGLE_TOKENINFO_REJECTED", {
+      status: tokenInfoResponse.status
+    });
+    throw new Error("Google tokeninfo rejected the access token.");
   }
 
   const audience = tokenInfo.audience || tokenInfo.issued_to;
   const scopes = new Set(String(tokenInfo.scope || "").split(/\s+/).filter(Boolean));
   const expiresIn = Number(tokenInfo.expires_in);
 
-  if (
-    audience !== clientId ||
-    (tokenInfo.issued_to && tokenInfo.issued_to !== clientId) ||
-    !Number.isFinite(expiresIn) ||
-    expiresIn <= 0 ||
-    !scopes.has("openid") ||
-    !(
+  const checks = {
+    audienceMatches: audience === clientId,
+    issuedToMatches: !tokenInfo.issued_to || tokenInfo.issued_to === clientId,
+    expiresInValid: Number.isFinite(expiresIn) && expiresIn > 0,
+    hasOpenIdScope: scopes.has("openid"),
+    hasEmailScope:
       scopes.has("email") ||
-      scopes.has("https://www.googleapis.com/auth/userinfo.email")
-    ) ||
-    typeof tokenInfo.user_id !== "string" ||
-    !tokenInfo.user_id
-  ) {
-    throw new Error("Google access-token verification failed.");
+      scopes.has("https://www.googleapis.com/auth/userinfo.email"),
+    userIdPresent: typeof tokenInfo.user_id === "string" && !!tokenInfo.user_id
+  };
+
+  const failedChecks = Object.entries(checks)
+    .filter(([, passed]) => !passed)
+    .map(([name]) => name);
+
+  if (failedChecks.length) {
+    console.error("GOOGLE_TOKENINFO_CHECK_FAILED", {
+      ...checks,
+      audienceFieldPresent: !!(tokenInfo.audience || tokenInfo.aud),
+      issuedToFieldPresent: !!tokenInfo.issued_to,
+      scopeCount: scopes.size
+    });
+    throw new Error(
+      "Google access-token verification failed: " + failedChecks.join(", ")
+    );
   }
 
   const userInfoResponse = await fetch(
@@ -200,13 +215,18 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
 
   const profile = await userInfoResponse.json().catch(() => ({}));
 
-  if (
-    !userInfoResponse.ok ||
-    profile.sub !== tokenInfo.user_id ||
-    typeof profile.email !== "string" ||
-    !profile.email ||
-    profile.email_verified !== true
-  ) {
+  const identityChecks = {
+    responseOk: userInfoResponse.ok,
+    subjectMatches: profile.sub === tokenInfo.user_id,
+    emailPresent: typeof profile.email === "string" && !!profile.email,
+    emailVerified: profile.email_verified === true
+  };
+
+  if (Object.values(identityChecks).some(value => !value)) {
+    console.error("GOOGLE_USERINFO_CHECK_FAILED", {
+      ...identityChecks,
+      status: userInfoResponse.status
+    });
     throw new Error("Google account identity could not be verified.");
   }
 
