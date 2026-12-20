@@ -2044,7 +2044,7 @@ body {
         el.appendChild(actions);
       }
     });
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    // Manual scrolling: do not force the chat to the bottom.
   }
 
 
@@ -2258,7 +2258,7 @@ body {
     el.appendChild(content);
 
     messagesEl.appendChild(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    // Manual scrolling: do not force the chat to the bottom.
     return el;
   }
 
