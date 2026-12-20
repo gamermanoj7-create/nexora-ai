@@ -1,0 +1,24 @@
+CREATE TABLE IF NOT EXISTS memory_settings (
+  user_id TEXT PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS memories (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  content TEXT NOT NULL CHECK (length(content) BETWEEN 1 AND 300),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_memories_user_updated
+ON memories(user_id, updated_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS trg_memories_max_30
+BEFORE INSERT ON memories
+WHEN (SELECT COUNT(*) FROM memories WHERE user_id = NEW.user_id) >= 30
+BEGIN
+  SELECT RAISE(ABORT, 'memory limit reached');
+END;

@@ -819,9 +819,10 @@ body {
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     <button class="new-chat" id="newChat" type="button">＋ New Conversation</button>
+    <button class="new-chat" id="memoryButton" type="button">✦ AI Memory</button>
     <div class="history-title">Your conversations</div>
     <div id="historyList"></div>
-    <div class="local-note">Your conversations are saved on this device and browser. They are not synced across devices.</div>
+    <div class="local-note">Your conversations and enabled AI memories are securely synced to your account.</div>
   </aside>
 
   <div class="workspace">
@@ -875,6 +876,7 @@ body {
   const historyList = document.getElementById("historyList");
   const chatTitle = document.getElementById("chatTitle");
   const sidebar = document.getElementById("sidebar");
+  const memoryButton = document.getElementById("memoryButton");
   const moreMenu = document.getElementById("moreMenu");
   const themeButtons = document.querySelectorAll("[data-theme-choice]");
   const authModal = document.getElementById("authModal");
@@ -940,6 +942,131 @@ body {
 
   stopButton.addEventListener("click", () => {
     if (controller) controller.abort();
+  });
+
+  const memoryCss = document.createElement("style");
+  memoryCss.textContent = `
+    .memory-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,20,30,.5)}
+    .memory-overlay.open{display:flex}
+    .memory-panel{width:min(540px,100%);max-height:82dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 20px 70px rgba(0,0,0,.2)}
+    .memory-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .memory-head h2{margin:0;font-size:20px}
+    .memory-panel button{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--panel);color:var(--text);cursor:pointer}
+    .memory-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:11px}
+    .memory-toggle input{width:20px;height:20px;accent-color:var(--accent)}
+    .memory-help{font-size:12px;line-height:1.5;color:var(--muted)}
+    .memory-list{display:grid;gap:8px;margin-top:12px}
+    .memory-item{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}
+    .memory-item p{flex:1;margin:0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+    .memory-actions{display:flex;gap:5px}
+    .memory-actions button{font-size:12px;padding:5px 7px}
+  `;
+  document.head.appendChild(memoryCss);
+  const memoryOverlay = document.createElement("div");
+  memoryOverlay.className = "memory-overlay";
+  memoryOverlay.innerHTML = `
+    <section class="memory-panel" role="dialog" aria-modal="true" aria-labelledby="memoryHeading">
+      <div class="memory-head"><h2 id="memoryHeading">AI Memory</h2><button type="button" id="memoryClose">Close</button></div>
+      <p class="memory-help">When enabled, NEXORA may save useful preferences and ongoing project details from your chats. Memory is private to your account. Do not store secrets or sensitive personal information.</p>
+      <label class="memory-toggle"><span><strong>Automatic memory</strong><br><small class="memory-help">Extra AI processing happens only while ON.</small></span><input id="memoryEnabled" type="checkbox"></label>
+      <button id="memoryAdd" type="button">＋ Add memory manually</button>
+      <div class="memory-list" id="memoryList"></div>
+      <p class="memory-help" id="memoryStatus" aria-live="polite"></p>
+    </section>`;
+  document.body.appendChild(memoryOverlay);
+  const memoryEnabled = memoryOverlay.querySelector("#memoryEnabled");
+  const memoryList = memoryOverlay.querySelector("#memoryList");
+  const memoryStatus = memoryOverlay.querySelector("#memoryStatus");
+  const memoryAdd = memoryOverlay.querySelector("#memoryAdd");
+  let savedMemories = [];
+
+  function renderMemories() {
+    memoryList.replaceChildren();
+    if (!savedMemories.length) {
+      const empty = document.createElement("p");
+      empty.className = "memory-help";
+      empty.textContent = "No saved memories yet.";
+      memoryList.appendChild(empty);
+      return;
+    }
+    for (const item of savedMemories) {
+      const row = document.createElement("div");
+      row.className = "memory-item";
+      const content = document.createElement("p");
+      content.textContent = item.content;
+      const actions = document.createElement("div");
+      actions.className = "memory-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", async () => {
+        const value = prompt("Edit memory (max 300 characters):", item.content);
+        if (value === null) return;
+        try {
+          await apiFetch("/api/memories/" + encodeURIComponent(item.id), { method: "PATCH", body: JSON.stringify({ content: value }) });
+          await loadMemories();
+        } catch (error) { memoryStatus.textContent = error.message; }
+      });
+      const del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "Delete";
+      del.addEventListener("click", async () => {
+        if (!confirm("Delete this memory?")) return;
+        try {
+          await apiFetch("/api/memories/" + encodeURIComponent(item.id), { method: "DELETE" });
+          await loadMemories();
+        } catch (error) { memoryStatus.textContent = error.message; }
+      });
+      actions.append(edit, del);
+      row.append(content, actions);
+      memoryList.appendChild(row);
+    }
+  }
+
+  async function loadMemories() {
+    memoryStatus.textContent = "Loading…";
+    try {
+      const data = await apiFetch("/api/memories");
+      memoryEnabled.checked = data.enabled === true;
+      memoryAdd.disabled = !data.enabled;
+      savedMemories = data.memories || [];
+      renderMemories();
+      memoryStatus.textContent = `${savedMemories.length}/${data.limit || 30} memories saved.`;
+    } catch (error) { memoryStatus.textContent = error.message; }
+  }
+
+  memoryButton.addEventListener("click", async () => {
+    if (!session) { showAuth(true); return; }
+    memoryOverlay.classList.add("open");
+    await loadMemories();
+  });
+  memoryOverlay.querySelector("#memoryClose").addEventListener("click", () => memoryOverlay.classList.remove("open"));
+  memoryOverlay.addEventListener("click", event => {
+    if (event.target === memoryOverlay) memoryOverlay.classList.remove("open");
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") memoryOverlay.classList.remove("open");
+  });
+  memoryEnabled.addEventListener("change", async () => {
+    const requested = memoryEnabled.checked;
+    memoryEnabled.disabled = true;
+    try {
+      const data = await apiFetch("/api/memories/settings", { method: "PUT", body: JSON.stringify({ enabled: requested }) });
+      memoryEnabled.checked = data.enabled;
+      memoryAdd.disabled = !data.enabled;
+      memoryStatus.textContent = data.enabled ? "AI Memory is ON." : "AI Memory is OFF. Existing memories are kept but not used.";
+    } catch (error) {
+      memoryEnabled.checked = !requested;
+      memoryStatus.textContent = error.message;
+    } finally { memoryEnabled.disabled = false; }
+  });
+  memoryAdd.addEventListener("click", async () => {
+    const value = prompt("Add a memory (maximum 300 characters):");
+    if (value === null) return;
+    try {
+      await apiFetch("/api/memories", { method: "POST", body: JSON.stringify({ content: value }) });
+      await loadMemories();
+    } catch (error) { memoryStatus.textContent = error.message; }
   });
 
   function makeId() {
@@ -1603,6 +1730,7 @@ body {
         alert("Could not load your cloud history: " + error.message);
       }
     } else {
+      memoryOverlay.classList.remove("open");
       conversations = [];
       activeId = null;
       renderAll();
