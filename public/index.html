@@ -719,7 +719,10 @@ body {
   }
 
   function renderGoogleButton() {
-    if (!googleButtonInitialized || authModal.hidden) return;
+    if (
+      !googleButtonInitialized ||
+      authModal.classList.contains("is-closed")
+    ) return;
 
     const googleBtn = document.getElementById("googleBtn");
     if (!googleBtn) return;
@@ -782,7 +785,7 @@ body {
   }
 
   window.addEventListener("resize", () => {
-    if (!authModal.hidden) {
+    if (!authModal.classList.contains("is-closed")) {
       requestAnimationFrame(renderGoogleButton);
     }
   }, { passive: true });
@@ -1404,8 +1407,7 @@ body {
 
           googleButtonInitialized = true;
 
-          // Pre-render Google iframe while the auth modal is still closed.
-          renderGoogleButton();
+          // Google button renders only after the auth modal becomes visible.
         } catch (error) {
           console.error("Google button setup failed:", error);
           authMessage.textContent =
