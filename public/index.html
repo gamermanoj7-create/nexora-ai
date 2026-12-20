@@ -1327,6 +1327,258 @@ header .logo {
 }
 /* END NEXORA HEADER LEFT ALIGNMENT FIX */
 
+
+/* NEXORA ONE PASS FRONTEND FIX V1 */
+
+:root {
+  --nexora-viewport-height: 100dvh;
+}
+
+.message-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.message-content p {
+  margin: 0 0 10px;
+}
+
+.message-content p:last-child {
+  margin-bottom: 0;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3 {
+  margin: 15px 0 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.message-content h1 { font-size: 1.35em; }
+.message-content h2 { font-size: 1.2em; }
+.message-content h3 { font-size: 1.08em; }
+
+.message-content ul,
+.message-content ol {
+  margin: 8px 0 12px;
+  padding-left: 23px;
+}
+
+.message-content li {
+  margin: 5px 0;
+}
+
+.message-content a {
+  overflow-wrap: anywhere;
+}
+
+.message-content code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.message-content p code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: rgba(125,110,220,.12);
+}
+
+.nexora-code-block {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid var(--line, #dedbea);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #171827;
+}
+
+.nexora-code-block pre {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 42px 14px 14px;
+  overflow-x: auto;
+  white-space: pre;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  color: #f2f1ff;
+  font-size: 12px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.nexora-code-block pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.nexora-code-copy {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  right: 8px;
+  width: auto;
+  min-width: 72px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 7px;
+  background: #303149;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 700px) {
+  html,
+  body {
+    width: 100%;
+    height: var(--nexora-viewport-height, 100dvh);
+    min-height: 0;
+    overflow-x: hidden;
+  }
+
+  header {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    min-width: 0;
+  }
+
+  header .header-left {
+    min-width: 0;
+    flex: 1 1 auto !important;
+  }
+
+  header .header-right {
+    min-width: 0;
+    flex: 0 1 auto !important;
+    gap: 8px !important;
+  }
+
+  header .logo {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #accountStatus {
+    max-width: clamp(58px, 23vw, 100px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+  }
+
+  .layout {
+    width: 100%;
+    height: var(--nexora-viewport-height, 100dvh) !important;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace {
+    height: var(--nexora-viewport-height, 100dvh) !important;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  main {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  #messages {
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-bottom: 20px;
+  }
+
+  .auth-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: var(--nexora-viewport-height, 100dvh);
+    max-width: 100vw !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding:
+      max(12px, env(safe-area-inset-top, 0px))
+      12px
+      max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .auth-modal .auth-card {
+    flex: 0 0 auto;
+    width: 100% !important;
+    max-width: 420px !important;
+    max-height: calc(
+      var(--nexora-viewport-height, 100dvh)
+      - 24px
+      - env(safe-area-inset-top, 0px)
+      - env(safe-area-inset-bottom, 0px)
+    ) !important;
+    margin: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 380px) {
+  header {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+
+  header .header-left,
+  header .header-right {
+    gap: 7px !important;
+  }
+
+  header .logo {
+    font-size: 16px !important;
+  }
+
+  #accountStatus {
+    max-width: 62px;
+    font-size: 8px;
+  }
+
+  header .auth-button {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+}
+
+/* END NEXORA ONE PASS FRONTEND FIX V1 */
+
 </style>
 </head>
 <body>
@@ -1795,10 +2047,216 @@ header .logo {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+
+  function appendInlineMarkdown(parent, source) {
+    const pattern = /(\*\*[^*]+?\*\*|~~[^~]+?~~|`[^`\n]+`|\*[^*\n]+?\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
+    let cursor = 0;
+    let match;
+
+    while ((match = pattern.exec(source)) !== null) {
+      if (match.index > cursor) {
+        parent.appendChild(
+          document.createTextNode(source.slice(cursor, match.index))
+        );
+      }
+
+      const token = match[0];
+      let element = null;
+
+      if (token.startsWith("**")) {
+        element = document.createElement("strong");
+        element.textContent = token.slice(2, -2);
+      } else if (token.startsWith("~~")) {
+        element = document.createElement("del");
+        element.textContent = token.slice(2, -2);
+      } else if (token.startsWith("`")) {
+        element = document.createElement("code");
+        element.textContent = token.slice(1, -1);
+      } else if (token.startsWith("*")) {
+        element = document.createElement("em");
+        element.textContent = token.slice(1, -1);
+      } else if (match[2] && match[3]) {
+        try {
+          const url = new URL(match[3]);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            element = document.createElement("a");
+            element.href = url.href;
+            element.textContent = match[2];
+            element.target = "_blank";
+            element.rel = "noopener noreferrer";
+          }
+        } catch {}
+      }
+
+      parent.appendChild(
+        element || document.createTextNode(token)
+      );
+
+      cursor = pattern.lastIndex;
+    }
+
+    if (cursor < source.length) {
+      parent.appendChild(
+        document.createTextNode(source.slice(cursor))
+      );
+    }
+  }
+
+  async function copyCodeBlock(value, button) {
+    const original = button.textContent;
+
+    try {
+      if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const temporary = document.createElement("textarea");
+        temporary.value = value;
+        temporary.style.position = "fixed";
+        temporary.style.opacity = "0";
+        document.body.appendChild(temporary);
+        temporary.select();
+
+        const copied = document.execCommand("copy");
+        temporary.remove();
+
+        if (!copied) throw new Error("Copy unavailable");
+      }
+
+      button.textContent = "Copied!";
+    } catch {
+      button.textContent = "Copy failed";
+    }
+
+    setTimeout(() => {
+      button.textContent = original;
+    }, 1500);
+  }
+
+  function appendCodeBlock(parent, codeText, language) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "nexora-code-block";
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "nexora-code-copy";
+    copy.textContent = "Copy code";
+    copy.addEventListener("click", () => {
+      copyCodeBlock(codeText, copy);
+    });
+
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+
+    if (language) {
+      code.className = "language-" + language;
+    }
+
+    code.textContent = codeText;
+    pre.appendChild(code);
+
+    wrapper.append(copy, pre);
+    parent.appendChild(wrapper);
+  }
+
+  function renderMarkdown(parent, text) {
+    const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+    let paragraph = [];
+    let listElement = null;
+    let listType = null;
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+
+      const p = document.createElement("p");
+      paragraph.forEach((line, index) => {
+        if (index) p.appendChild(document.createElement("br"));
+        appendInlineMarkdown(p, line);
+      });
+
+      parent.appendChild(p);
+      paragraph = [];
+    }
+
+    function flushList() {
+      listElement = null;
+      listType = null;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const fence = line.match(/^```([a-zA-Z0-9_+-]*)\s*$/);
+
+      if (fence) {
+        flushParagraph();
+        flushList();
+
+        const codeLines = [];
+        i++;
+
+        while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+
+        appendCodeBlock(parent, codeLines.join("\n"), fence[1]);
+        continue;
+      }
+
+      if (!line.trim()) {
+        flushParagraph();
+        flushList();
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph();
+        flushList();
+
+        const level = heading[1].length;
+        const element = document.createElement("h" + level);
+        appendInlineMarkdown(element, heading[2]);
+        parent.appendChild(element);
+        continue;
+      }
+
+      const item = line.match(/^(\s*)([-*]|\d+\.)\s+(.+)$/);
+      if (item) {
+        flushParagraph();
+
+        const type = /^\d/.test(item[2]) ? "ol" : "ul";
+
+        if (listType !== type) {
+          flushList();
+          listType = type;
+          listElement = document.createElement(type);
+          parent.appendChild(listElement);
+        }
+
+        const li = document.createElement("li");
+        appendInlineMarkdown(li, item[3]);
+        listElement.appendChild(li);
+        continue;
+      }
+
+      flushList();
+      paragraph.push(line);
+    }
+
+    flushParagraph();
+    flushList();
+  }
+
   function addMessage(text, role) {
     const el = document.createElement("div");
     el.className = "message " + role;
-    el.textContent = text;
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+
+    renderMarkdown(content, text);
+    el.appendChild(content);
+
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return el;
@@ -2023,6 +2481,36 @@ header .logo {
     conversation.messages.pop();
     renderAll();
     requestAI(conversation, previous.content, true, repeatSearch, previousAssistant);
+  }
+
+
+  /* NEXORA VISUAL VIEWPORT KEYBOARD FIX V1 */
+  function updateNexoraViewport() {
+    const height = window.visualViewport
+      ? window.visualViewport.height
+      : window.innerHeight;
+
+    document.documentElement.style.setProperty(
+      "--nexora-viewport-height",
+      Math.round(height) + "px"
+    );
+
+    if (document.activeElement === input) {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  }
+
+  updateNexoraViewport();
+
+  window.addEventListener("resize", updateNexoraViewport, { passive: true });
+  window.addEventListener("orientationchange", updateNexoraViewport, { passive: true });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener(
+      "resize",
+      updateNexoraViewport,
+      { passive: true }
+    );
   }
 
   form.addEventListener("submit", event => {
