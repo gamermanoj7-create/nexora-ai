@@ -172,19 +172,20 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
     throw new Error("Google tokeninfo rejected the access token.");
   }
 
-  const audience = tokenInfo.audience || tokenInfo.issued_to;
   const scopes = new Set(String(tokenInfo.scope || "").split(/\s+/).filter(Boolean));
   const expiresIn = Number(tokenInfo.expires_in);
 
   const checks = {
-    audienceMatches: audience === clientId,
-    issuedToMatches: !tokenInfo.issued_to || tokenInfo.issued_to === clientId,
+    clientMatches:
+      tokenInfo.issued_to === clientId ||
+      tokenInfo.audience === clientId,
+    issuedToMatches:
+      !tokenInfo.issued_to || tokenInfo.issued_to === clientId,
     expiresInValid: Number.isFinite(expiresIn) && expiresIn > 0,
     hasOpenIdScope: scopes.has("openid"),
     hasEmailScope:
       scopes.has("email") ||
-      scopes.has("https://www.googleapis.com/auth/userinfo.email"),
-    userIdPresent: typeof tokenInfo.user_id === "string" && !!tokenInfo.user_id
+      scopes.has("https://www.googleapis.com/auth/userinfo.email")
   };
 
   const failedChecks = Object.entries(checks)
@@ -194,7 +195,7 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
   if (failedChecks.length) {
     console.error("GOOGLE_TOKENINFO_CHECK_FAILED", {
       ...checks,
-      audienceFieldPresent: !!(tokenInfo.audience || tokenInfo.aud),
+      audienceFieldPresent: !!tokenInfo.audience,
       issuedToFieldPresent: !!tokenInfo.issued_to,
       scopeCount: scopes.size
     });
@@ -217,7 +218,9 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
 
   const identityChecks = {
     responseOk: userInfoResponse.ok,
-    subjectMatches: profile.sub === tokenInfo.user_id,
+    subjectPresent: typeof profile.sub === "string" && !!profile.sub,
+    subjectMatches:
+      !tokenInfo.user_id || profile.sub === tokenInfo.user_id,
     emailPresent: typeof profile.email === "string" && !!profile.email,
     emailVerified: profile.email_verified === true
   };
