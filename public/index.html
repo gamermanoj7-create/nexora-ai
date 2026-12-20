@@ -1357,7 +1357,7 @@ body {
   }
 
   googleOAuthButton.addEventListener("click", () => {
-    if (!googleClientId || !window.google?.accounts?.oauth2) {
+    if (!googleClientId || !googleIdentityReady || !window.google?.accounts?.id) {
       authMessage.textContent =
         "Google sign-in is still loading. Please try again.";
       return;
@@ -1368,24 +1368,28 @@ body {
     authMessage.textContent = "Opening Google sign-in…";
 
     try {
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: googleClientId,
-        scope: "openid email profile",
-        callback: handleGoogleAccessToken,
-        error_callback: error => {
-          console.error("Google OAuth popup failed:", error);
+      window.google.accounts.id.prompt(notification => {
+        if (
+          notification.isNotDisplayed?.() ||
+          notification.isSkippedMoment?.() ||
+          notification.isDismissedMoment?.()
+        ) {
           googleLoginInProgress = false;
+
+          const reason = notification.getNotDisplayedReason?.() ||
+            notification.getSkippedReason?.() ||
+            notification.getDismissedReason?.() || "";
+
+          console.warn("Google sign-in prompt did not complete:", reason);
           authMessage.textContent =
-            error?.message || "Google sign-in popup was blocked. Allow popups and try again.";
+            "Google sign-in was not completed. Please try again.";
         }
       });
-
-      tokenClient.requestAccessToken({ prompt: "select_account" });
     } catch (error) {
-      console.error("Google OAuth popup could not start:", error);
+      console.error("Google sign-in prompt failed:", error);
       googleLoginInProgress = false;
       authMessage.textContent =
-        "Google sign-in could not be opened. Please allow popups and try again.";
+        "Google sign-in could not be opened. Please try again.";
     }
   });
 
