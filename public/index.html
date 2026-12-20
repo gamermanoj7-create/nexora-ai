@@ -2082,6 +2082,308 @@ form#form input::placeholder {
   }
 }
 
+
+/* NEXORA ACCOUNT + COMPOSER REFRESH */
+header .status,
+#accountStatus,
+.usage-label {
+  display: none !important;
+}
+
+.nexora-account { position: relative; }
+.account-wrap { position: relative; }
+.account-avatar {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #e7f6f1 !important;
+  color: #10a37f !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+.account-dropdown {
+  position: absolute;
+  z-index: 1005;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(0,0,0,.13);
+  color: #222;
+}
+.account-dropdown[hidden],
+.composer-tools[hidden],
+.search-chip[hidden] { display: none !important; }
+.account-email {
+  overflow-wrap: anywhere;
+  color: #222;
+  font-size: 13px;
+  font-weight: 600;
+}
+.account-usage-title {
+  margin-top: 16px;
+  margin-bottom: 7px;
+  color: #777;
+  font-size: 11px;
+}
+.account-usage .usage-label {
+  display: block !important;
+  color: #333;
+  font-size: 12px;
+  font-weight: 600;
+}
+.usage-track {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #ededed;
+}
+.usage-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #10a37f;
+  transition: width .2s ease, background .2s ease;
+}
+.usage-fill.usage-warn { background: #e69b25; }
+.usage-fill.usage-danger { background: #dc5555; }
+.account-divider {
+  height: 1px;
+  margin: 15px 0 10px;
+  background: #ededed;
+}
+.account-dropdown .auth-button {
+  width: 100%;
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px 4px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #333 !important;
+  font-size: 13px !important;
+  text-align: left;
+}
+.account-dropdown .auth-button:hover { background: #f5f5f5 !important; }
+
+form#form {
+  position: relative !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  margin: 12px auto 8px !important;
+  padding: 8px 9px 8px 10px !important;
+  min-height: 58px !important;
+  border: 1px solid #e5e5e5 !important;
+  border-radius: 28px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,.045) !important;
+  overflow: visible !important;
+}
+form#form:focus-within {
+  border-color: #d4d4d4 !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,.065) !important;
+}
+.composer-plus-wrap {
+  position: relative;
+  flex: 0 0 36px;
+  align-self: flex-end;
+}
+.composer-plus {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f2f2f2;
+  color: #333;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+.composer-tools {
+  position: absolute;
+  z-index: 1004;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 220px;
+  padding: 9px;
+  border: 1px solid #e7e7e7;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0,0,0,.12);
+}
+.composer-tools-title {
+  padding: 5px 8px 8px;
+  color: #888;
+  font-size: 11px;
+  font-weight: 600;
+}
+.upload-choice {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #333;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.upload-choice:hover { background: #f5f5f5; }
+form#form textarea#prompt {
+  display: block !important;
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  max-height: 144px !important;
+  height: 36px;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  color: #171717 !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+  line-height: 20px !important;
+  box-shadow: none !important;
+}
+form#form textarea#prompt::placeholder { color: #888 !important; }
+.search-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  align-self: center;
+  padding: 5px 7px 5px 9px;
+  border-radius: 14px;
+  background: #edf8f4;
+  color: #087e64;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.search-chip button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.web-search-toggle {
+  display: block !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #333 !important;
+  font-size: 13px !important;
+  text-align: left !important;
+}
+.web-search-toggle.active {
+  background: #edf8f4 !important;
+  color: #087e64 !important;
+}
+.stop-generation {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #171717 !important;
+  color: #fff !important;
+  font-size: 0 !important;
+}
+.stop-generation::before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin: auto;
+  border-radius: 2px;
+  background: #fff;
+}
+.send {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #171717 !important;
+  color: #fff !important;
+  font-size: 22px !important;
+}
+.send:disabled {
+  background: #e5e5e5 !important;
+  color: #999 !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+.note {
+  margin: 4px 0 10px !important;
+  color: #888 !important;
+  font-size: 11px !important;
+  text-align: center !important;
+}
+@media (max-width: 700px) {
+  .workspace {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+  form#form {
+    max-width: 100% !important;
+    margin: 12px auto 8px !important;
+    padding: 7px 8px !important;
+    gap: 6px !important;
+  }
+  form#form textarea#prompt {
+    font-size: 16px !important;
+  }
+  .account-dropdown { right: 0; }
+  .note {
+    padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (max-width: 380px) {
+  form#form { gap: 4px !important; padding-left: 7px !important; }
+  .composer-plus-wrap,
+  .composer-plus { flex-basis: 34px; width: 34px; min-width: 34px; }
+  .send,
+  .stop-generation { flex-basis: 36px !important; }
+}
+
 /* END NEXORA CHATGPT-STYLE WORKSPACE V1 */
 
 </style>
@@ -2092,10 +2394,23 @@ form#form input::placeholder {
     <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open chat history">☰</button>
     <div class="logo">NEXORA<span>.</span></div>
   </div>
-  <div class="header-right" style="display:flex;align-items:center;gap:12px">
+  <div class="header-right nexora-account" style="display:flex;align-items:center;gap:12px">
     <details id="moreMenu" hidden></details>
     <div class="status" id="accountStatus">● SIGN IN REQUIRED</div>
-    <button class="auth-button" id="authButton" type="button">Sign in</button>
+    <div class="account-wrap" id="accountWrap">
+      <button class="account-avatar" id="accountAvatar" type="button"
+        aria-label="Open account menu" aria-expanded="false" aria-controls="accountDropdown">N</button>
+      <div class="account-dropdown" id="accountDropdown" hidden>
+        <div class="account-email" id="accountEmail">Not signed in</div>
+        <div class="account-usage-title">Daily message usage</div>
+        <div class="account-usage" id="accountUsage"></div>
+        <div class="usage-track"><div class="usage-fill" id="usageFill"></div></div>
+        <div class="account-divider"></div>
+        <button class="auth-button" id="authButton" type="button">
+          <span aria-hidden="true">↪</span> Sign in
+        </button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -2116,10 +2431,24 @@ form#form input::placeholder {
         </div>
         <div id="messages" aria-live="polite"></div>
         <form id="form">
-          <input id="prompt" maxlength="1500" placeholder="Ask NEXORA AI anything..." autocomplete="off" required>
+          <div class="composer-plus-wrap">
+            <button class="composer-plus" id="composerPlus" type="button"
+              aria-label="Open tools" aria-expanded="false" aria-controls="composerTools">+</button>
+            <div class="composer-tools" id="composerTools" hidden>
+              <div class="composer-tools-title">Tools</div>
+              <button class="upload-choice" id="uploadChoice" type="button">＋ Upload file or image</button>
+            </div>
+          </div>
+          <input id="filePicker" type="file" accept="image/*,.pdf,.txt,.doc,.docx,.csv" hidden>
+          <textarea id="prompt" maxlength="1500" rows="1"
+            placeholder="Ask NEXORA AI anything..." autocomplete="off" required></textarea>
+          <span class="search-chip" id="searchChip" hidden>
+            Search the web
+            <button id="clearSearch" type="button" aria-label="Turn off web search">×</button>
+          </span>
           <button class="send" id="send" type="submit" aria-label="Send message" title="Send message">↑</button>
         </form>
-        <div class="note">AI can make mistakes. Verify important information.</div>
+        <div class="note">NEXORA can make mistakes. Check important info.</div>
       </section>
     </main>
     <footer>© 2026 NEXORA Technologies · All rights reserved.</footer>
@@ -2166,6 +2495,18 @@ form#form input::placeholder {
   const authButton = document.getElementById("authButton");
   const authMessage = document.getElementById("authMessage");
   const accountStatus = document.getElementById("accountStatus");
+  const accountWrap = document.getElementById("accountWrap");
+  const accountAvatar = document.getElementById("accountAvatar");
+  const accountDropdown = document.getElementById("accountDropdown");
+  const accountEmail = document.getElementById("accountEmail");
+  const accountUsage = document.getElementById("accountUsage");
+  const usageFill = document.getElementById("usageFill");
+  const composerPlus = document.getElementById("composerPlus");
+  const composerTools = document.getElementById("composerTools");
+  const uploadChoice = document.getElementById("uploadChoice");
+  const filePicker = document.getElementById("filePicker");
+  const searchChip = document.getElementById("searchChip");
+  const clearSearch = document.getElementById("clearSearch");
   const THEME_KEY = "nexora-ai-theme-v1";
 
   let supabase = null;
@@ -2193,10 +2534,22 @@ form#form input::placeholder {
 
   document.addEventListener("click", event => {
     if (!moreMenu.contains(event.target)) moreMenu.open = false;
+    if (!accountWrap.contains(event.target)) {
+      accountDropdown.hidden = true;
+      accountAvatar.setAttribute("aria-expanded", "false");
+    }
+    if (!composerTools.contains(event.target) && !composerPlus.contains(event.target)) {
+      composerTools.hidden = true;
+      composerPlus.setAttribute("aria-expanded", "false");
+    }
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       moreMenu.open = false;
+      accountDropdown.hidden = true;
+      accountAvatar.setAttribute("aria-expanded", "false");
+      composerTools.hidden = true;
+      composerPlus.setAttribute("aria-expanded", "false");
       if (authModal && !session) showAuth(false);
     }
   });
@@ -2207,22 +2560,69 @@ form#form input::placeholder {
   stopButton.className = "stop-generation";
   stopButton.hidden = true;
   stopButton.setAttribute("aria-label", "Stop generating");
-  form.appendChild(stopButton);
+  form.insertBefore(stopButton, send);
 
   const searchToggle = document.createElement("button");
   searchToggle.type = "button";
   searchToggle.className = "web-search-toggle";
-  searchToggle.textContent = "Search";
+  searchToggle.textContent = "Search the web";
   searchToggle.setAttribute("aria-label", "Toggle web search");
   searchToggle.setAttribute("aria-pressed", "false");
   searchToggle.title = "Search the web for this question";
-  form.insertBefore(searchToggle, send);
+  composerTools.appendChild(searchToggle);
 
   searchToggle.addEventListener("click", () => {
     if (busy) return;
     searchEnabled = !searchEnabled;
     searchToggle.setAttribute("aria-pressed", String(searchEnabled));
     searchToggle.classList.toggle("active", searchEnabled);
+  });
+
+  function syncSearchChip() {
+    searchChip.hidden = !searchEnabled;
+    searchToggle.setAttribute("aria-pressed", String(searchEnabled));
+    searchToggle.classList.toggle("active", searchEnabled);
+  }
+
+  searchToggle.addEventListener("click", () => {
+    syncSearchChip();
+    composerTools.hidden = true;
+    composerPlus.setAttribute("aria-expanded", "false");
+  });
+
+  clearSearch.addEventListener("click", () => {
+    searchEnabled = false;
+    syncSearchChip();
+  });
+
+  composerPlus.addEventListener("click", () => {
+    const open = composerTools.hidden;
+    composerTools.hidden = !open;
+    composerPlus.setAttribute("aria-expanded", String(open));
+  });
+
+  uploadChoice.addEventListener("click", () => {
+    composerTools.hidden = true;
+    composerPlus.setAttribute("aria-expanded", "false");
+    filePicker.click();
+  });
+
+  accountAvatar.addEventListener("click", () => {
+    const open = accountDropdown.hidden;
+    accountDropdown.hidden = !open;
+    accountAvatar.setAttribute("aria-expanded", String(open));
+  });
+
+  input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 144) + "px";
+  });
+
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!send.disabled && !busy) form.requestSubmit();
+    }
   });
 
   const actionStyles = document.createElement("style");
@@ -2829,7 +3229,13 @@ form#form input::placeholder {
     try {
       const data = await apiFetch("/api/me");
       if (usageLabel) {
-        usageLabel.textContent = `${data.used}/${data.limit} free messages today`;
+        const used = Math.max(0, Number(data.used) || 0);
+        const limit = Math.max(1, Number(data.limit) || 20);
+        const percent = Math.min(100, Math.round((used / limit) * 100));
+        usageLabel.textContent = `${used} / ${limit} messages today`;
+        usageFill.style.width = percent + "%";
+        usageFill.classList.toggle("usage-warn", percent >= 60 && percent < 85);
+        usageFill.classList.toggle("usage-danger", percent >= 85);
       }
     } catch (error) {
       console.warn("Usage refresh failed:", error.message);
@@ -3067,6 +3473,7 @@ form#form input::placeholder {
     }
     conversation.updatedAt = Date.now();
     input.value = "";
+    input.style.height = "24px";
     renderAll(true);
     requestAI(conversation, text, false, searchEnabled);
   });
@@ -3316,7 +3723,13 @@ form#form input::placeholder {
   async function applySession(nextSession) {
     session = nextSession;
     const signedIn = !!session;
-    authButton.textContent = signedIn ? "Sign out" : "Sign in";
+    const email = session?.user?.email || "";
+    accountEmail.textContent = email || "Not signed in";
+    accountAvatar.textContent = email ? email.trim().charAt(0).toUpperCase() : "N";
+    accountAvatar.setAttribute("aria-label", signedIn ? "Open account menu" : "Sign in");
+    authButton.textContent = signedIn ? "↪  Sign out" : "↪  Sign in";
+    accountDropdown.hidden = true;
+    accountAvatar.setAttribute("aria-expanded", "false");
     accountStatus.textContent = signedIn
       ? "● " + (session.user.email || "SIGNED IN")
       : "● SIGN IN REQUIRED";
@@ -3329,7 +3742,9 @@ form#form input::placeholder {
     if (usageLabel) usageLabel.remove();
     usageLabel = document.createElement("span");
     usageLabel.className = "usage-label";
-    accountStatus.after(usageLabel);
+    accountUsage.appendChild(usageLabel);
+    usageFill.style.width = "0%";
+    usageFill.classList.remove("usage-warn", "usage-danger");
 
     if (signedIn) {
       showAuth(false);
