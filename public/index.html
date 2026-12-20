@@ -1382,7 +1382,8 @@ body {
 
           console.warn("Google sign-in prompt did not complete:", reason);
           authMessage.textContent =
-            "Google sign-in was not completed. Please try again.";
+            "Google sign-in diagnostic: " + (reason || "unknown_reason") +
+            ". Check browser settings and OAuth configuration.";
         }
       });
     } catch (error) {
