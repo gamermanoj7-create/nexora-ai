@@ -539,25 +539,25 @@ body {
   overflow-x: hidden;
 }
 
+
 .google-oauth-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   width: 100%;
   min-height: 48px;
   margin: 13px 0 0 !important;
-  padding: 0 16px !important;
-  border: 1px solid #dadce0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   border-radius: 10px !important;
-  background: #fff !important;
-  color: #3c4043 !important;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: .1px;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08);
-  transition: background .15s ease, box-shadow .15s ease;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
 }
+.google-oauth-button iframe {
+  max-width: 100%;
+}
+
 
 .google-oauth-button:hover:not(:disabled) {
   background: #f8faff !important;
@@ -642,15 +642,7 @@ body {
       <button class="primary" id="emailAuthButton" type="submit">Sign in</button>
     </form>
     <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-    <button id="googleOAuthButton" class="google-oauth-button" type="button">
-      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.96 46.98 31.84 46.98 24.55z"/>
-        <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-      </svg>
-      <span>Continue with Google</span>
-    </button>
+    <div id="googleOAuthButton" class="google-oauth-button" aria-label="Continue with Google"></div>
     <button id="authModeButton" type="button">Create a new account</button>
     <button id="authCloseButton" type="button">Close</button>
     <p class="auth-message" id="authMessage" aria-live="polite"></p>
@@ -1202,7 +1194,6 @@ body {
   });
 
   const googleOAuthButton = document.getElementById("googleOAuthButton");
-  let googleIdentityReady = false;
   let googleLoginInProgress = false;
   let googleClientId = "";
 
@@ -1225,11 +1216,30 @@ body {
             client_id: clientId,
             callback: handleGoogleCredential,
             auto_select: false,
-            cancel_on_tap_outside: true,
-            use_fedcm_for_prompt: true
+            cancel_on_tap_outside: true
           });
 
-          googleIdentityReady = true;
+          const buttonWidth = Math.min(
+            356,
+            Math.max(
+              200,
+              Math.floor(googleOAuthButton.getBoundingClientRect().width || 356)
+            )
+          );
+
+          google.accounts.id.renderButton(googleOAuthButton, {
+            type: "standard",
+            theme: "outline",
+            size: "large",
+            text: "continue_with",
+            shape: "rectangular",
+            logo_alignment: "left",
+            width: buttonWidth,
+            click_listener: () => {
+              googleLoginInProgress = true;
+              authMessage.textContent = "Opening Google sign-in…";
+            }
+          });
           resolve(true);
         } catch (error) {
           console.error("Google Identity initialization failed:", error);
@@ -1356,43 +1366,7 @@ body {
     }
   }
 
-  googleOAuthButton.addEventListener("click", () => {
-    if (!googleClientId || !googleIdentityReady || !window.google?.accounts?.id) {
-      authMessage.textContent =
-        "Google sign-in is still loading. Please try again.";
-      return;
-    }
 
-    if (googleLoginInProgress) return;
-    googleLoginInProgress = true;
-    authMessage.textContent = "Opening Google sign-in…";
-
-    try {
-      window.google.accounts.id.prompt(notification => {
-        if (
-          notification.isNotDisplayed?.() ||
-          notification.isSkippedMoment?.() ||
-          notification.isDismissedMoment?.()
-        ) {
-          googleLoginInProgress = false;
-
-          const reason = notification.getNotDisplayedReason?.() ||
-            notification.getSkippedReason?.() ||
-            notification.getDismissedReason?.() || "";
-
-          console.warn("Google sign-in prompt did not complete:", reason);
-          authMessage.textContent =
-            "Google sign-in diagnostic: " + (reason || "unknown_reason") +
-            ". Check browser settings and OAuth configuration.";
-        }
-      });
-    } catch (error) {
-      console.error("Google sign-in prompt failed:", error);
-      googleLoginInProgress = false;
-      authMessage.textContent =
-        "Google sign-in could not be opened. Please try again.";
-    }
-  });
 
   async function applySession(nextSession) {
     session = nextSession;
