@@ -1979,12 +1979,28 @@ body {
     return conversations.find(c => c.id === activeId) || null;
   }
 
-  function renderMessages() {
+  const CHAT_SCROLL_THRESHOLD = 120;
+
+  function isChatNearBottom() {
+    return messagesEl.scrollHeight -
+      messagesEl.clientHeight -
+      messagesEl.scrollTop <= CHAT_SCROLL_THRESHOLD;
+  }
+
+  function scrollChatToBottom() {
+    requestAnimationFrame(() => {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+  }
+
+  function renderMessages(forceBottom = false) {
+    const wasNearBottom = isChatNearBottom();
     messagesEl.replaceChildren();
     const conversation = activeConversation();
 
     if (!conversation || !conversation.messages.length) {
       addMessage("Hello! I'm NEXORA AI. How can I help you today?", "ai");
+      if (forceBottom || wasNearBottom) scrollChatToBottom();
       return;
     }
 
@@ -2044,7 +2060,9 @@ body {
         el.appendChild(actions);
       }
     });
-    // Manual scrolling: do not force the chat to the bottom.
+    if (forceBottom || wasNearBottom) {
+      scrollChatToBottom();
+    }
   }
 
 
@@ -2295,10 +2313,10 @@ body {
     });
   }
 
-  function renderAll() {
+  function renderAll(forceBottom = false) {
     const conversation = activeConversation();
     chatTitle.textContent = conversation?.title || "New Conversation";
-    renderMessages();
+    renderMessages(forceBottom);
     renderHistory();
   }
 
@@ -2404,7 +2422,7 @@ body {
     send.hidden = true;
     stopButton.hidden = false;
     input.disabled = true;
-    renderAll();
+    renderAll(true);
 
     let responseAdded = false;
 
@@ -2544,7 +2562,7 @@ body {
     }
     conversation.updatedAt = Date.now();
     input.value = "";
-    renderAll();
+    renderAll(true);
     requestAI(conversation, text, false, searchEnabled);
   });
 
