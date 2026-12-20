@@ -684,8 +684,7 @@ body {
   let suppressSupabaseAuthEvents = false;
   let googleButtonInitialized = false;
   let googleIdentityInitializeAttempted = false;
-  let googleButtonRenderedWidth = 0;
-  let googleResizeTimer = null;
+  let googleButtonRendered = false;
   let googleButtonReadyIframe = null;
   const googleButtonLoadedIframes = new WeakSet();
 
@@ -753,6 +752,7 @@ body {
   function renderGoogleButton() {
     if (
       !googleButtonInitialized ||
+      googleButtonRendered ||
       authModal.classList.contains("is-closed")
     ) return;
 
@@ -770,13 +770,9 @@ body {
     const buttonWidth = Math.min(320, contentWidth);
     if (buttonWidth <= 0) return;
 
-    // Same width: preserve the existing Google iframe.
-    if (buttonWidth === googleButtonRenderedWidth) return;
-
     try {
-      // Re-render only when the actual content width changes.
-      googleBtn.replaceChildren();
-
+      // Render the official Google button once.
+      // Never clear or recreate its iframe during resize or tap.
       window.google.accounts.id.renderButton(googleBtn, {
         type: "standard",
         theme: "outline",
@@ -787,7 +783,7 @@ body {
         width: buttonWidth
       });
 
-      googleButtonRenderedWidth = buttonWidth;
+      googleButtonRendered = true;
     } catch (error) {
       console.error("Google button render failed:", error);
     }
@@ -818,12 +814,6 @@ body {
     return Promise.resolve();
   }
 
-  window.addEventListener("resize", () => {
-    if (authModal.classList.contains("is-closed")) return;
-
-    clearTimeout(googleResizeTimer);
-    googleResizeTimer = setTimeout(renderGoogleButton, 200);
-  }, { passive: true });
 
   function setAuthMode(mode) {
     authMode = mode;
