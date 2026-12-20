@@ -2710,6 +2710,48 @@ form#form textarea#prompt {
 /* END NEXORA CHATGPT-STYLE COPY ACTIONS */
 
 </style>
+
+<style>
+/* NEXORA COMPOSER LOADING BAR + PLACEHOLDER FIX */
+
+/* Suppress loading/progress decorations inside the composer only. */
+form#form .composer-input-stack .loading-bar,
+form#form .composer-input-stack .loadingBar,
+form#form .composer-input-stack .progress-bar,
+form#form .composer-input-stack .progressBar,
+form#form .composer-input-stack .shimmer,
+form#form .composer-input-stack .skeleton {
+  display: none !important;
+}
+
+/* Prevent animated backgrounds or pseudo-elements in the input area. */
+form#form .composer-input-stack,
+form#form textarea#prompt {
+  animation: none !important;
+  background-image: none !important;
+}
+
+form#form .composer-input-stack::before,
+form#form .composer-input-stack::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Keep the placeholder on one line and truncate overflow. */
+form#form textarea#prompt {
+  white-space: nowrap !important;
+  overflow-x: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+form#form textarea#prompt::placeholder {
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+
+/* END NEXORA COMPOSER FIX */
+</style>
+
 </head>
 <body>
 <header>
