@@ -1504,10 +1504,11 @@ body {
         }
       );
 
-      void loadGoogleIdentityServices(googleClientId).then(googleReady => {
+      const googleReadyPromise = loadGoogleIdentityServices(googleClientId).then(googleReady => {
         if (!googleReady) {
           console.warn("Google sign-in unavailable; email/password login remains available.");
         }
+        return googleReady;
       });
 
       let initializingAuth = true;
@@ -1541,6 +1542,14 @@ body {
         await applySession(data.session);
       } else {
         const savedGoogleSession = await readGoogleSession();
+
+        if (!savedGoogleSession) {
+          await Promise.race([
+            googleReadyPromise,
+            new Promise(resolve => setTimeout(() => resolve(false), 5000))
+          ]);
+        }
+
         await applySession(savedGoogleSession || null);
       }
       initializingAuth = false;
