@@ -2547,6 +2547,97 @@ form#form .send {
 }
 /* END NEXORA COMPOSER BUTTON SIZE FIX */
 
+
+
+/* NEXORA COMPOSER VERTICAL ALIGNMENT FIX */
+form#form {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  padding: 8px !important;
+  min-height: 0 !important;
+  gap: 8px !important;
+}
+
+form#form .composer-plus-wrap {
+  box-sizing: border-box !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  align-self: flex-end !important;
+}
+
+form#form .composer-plus,
+form#form .send {
+  box-sizing: border-box !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: flex-end !important;
+  border-radius: 50% !important;
+}
+
+form#form .composer-input-stack {
+  box-sizing: border-box !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  align-self: flex-end !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+form#form textarea#prompt {
+  box-sizing: border-box !important;
+  display: block !important;
+  flex: 0 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 36px !important;
+  max-height: 144px !important;
+  margin: 0 !important;
+  padding: 8px 4px !important;
+  line-height: 20px !important;
+  font-size: 16px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+}
+
+@media (max-width: 700px) {
+  form#form {
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  form#form {
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+
+  form#form .composer-plus-wrap,
+  form#form .composer-plus {
+    flex-basis: 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+  }
+}
+/* END NEXORA COMPOSER VERTICAL ALIGNMENT FIX */
+
 </style>
 </head>
 <body>
@@ -3694,7 +3785,7 @@ form#form .send {
     }
     conversation.updatedAt = Date.now();
     input.value = "";
-    input.style.height = "24px";
+    input.style.height = "36px";
     renderAll(true);
     requestAI(conversation, text, false, searchEnabled);
   });
