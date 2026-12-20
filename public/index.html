@@ -1202,33 +1202,145 @@ body {
   });
 
   const googleOAuthButton = document.getElementById("googleOAuthButton");
+  let googleIdentityReady = false;
+  let googleLoginInProgress = false;
+  let googleClientId = "";
 
-  googleOAuthButton.addEventListener("click", async () => {
-    if (!supabase) {
-      authMessage.textContent =
-        "Authentication is still loading. Please try again.";
+  function loadGoogleIdentityServices(clientId) {
+    return new Promise(resolve => {
+      if (!clientId) {
+        console.warn("Google Client ID is missing.");
+        resolve(false);
+        return;
+      }
+
+      const initializeGoogle = () => {
+        try {
+          if (!window.google?.accounts?.id) {
+            resolve(false);
+            return;
+          }
+
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            use_fedcm_for_prompt: true
+          });
+
+          googleIdentityReady = true;
+          resolve(true);
+        } catch (error) {
+          console.error("Google Identity initialization failed:", error);
+          resolve(false);
+        }
+      };
+
+      if (window.google?.accounts?.id) {
+        initializeGoogle();
+        return;
+      }
+
+      let script = document.querySelector(
+        'script[src="https://accounts.google.com/gsi/client"]'
+      );
+
+      if (script) {
+        script.addEventListener("load", initializeGoogle, { once: true });
+        script.addEventListener("error", () => resolve(false), { once: true });
+        return;
+      }
+
+      script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initializeGoogle;
+      script.onerror = () => {
+        console.error("Google Identity Services could not load.");
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function handleGoogleCredential(credentialResponse) {
+    if (!credentialResponse?.credential) {
+      googleLoginInProgress = false;
+      authMessage.textContent = "Google did not return a sign-in credential.";
       return;
     }
 
-    googleOAuthButton.disabled = true;
-    authMessage.textContent = "Redirecting securely to Google…";
-
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin + window.location.pathname,
-          queryParams: { prompt: "select_account" },
-          skipBrowserRedirect: false
-        }
+      authMessage.textContent = "Verifying your Google account…";
+
+      const response = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          credential: credentialResponse.credential
+        })
       });
 
-      if (error) throw error;
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.sessionToken || !data.user?.email) {
+        throw new Error(data.error || "Google sign-in verification failed.");
+      }
+
+      const googleSession = {
+        access_token: data.sessionToken,
+        user: data.user,
+        expiresAt: data.expiresAt,
+        provider: "google"
+      };
+
+      localStorage.setItem(
+        "nexora-google-session-v1",
+        JSON.stringify(googleSession)
+      );
+
+      googleLoginInProgress = false;
+      await applySession(googleSession);
     } catch (error) {
-      console.error("Google OAuth redirect failed:", error);
+      console.error("Google credential sign-in failed:", error);
       authMessage.textContent =
-        error.message || "Google sign-in could not be started. Please try again.";
-      googleOAuthButton.disabled = false;
+        error.message || "Google sign-in failed. Please try again.";
+      googleLoginInProgress = false;
+    }
+  }
+
+  googleOAuthButton.addEventListener("click", () => {
+    if (!googleIdentityReady || !window.google?.accounts?.id) {
+      authMessage.textContent =
+        "Google sign-in is still loading. Please try again.";
+      return;
+    }
+
+    if (googleLoginInProgress) return;
+    googleLoginInProgress = true;
+    authMessage.textContent = "Opening Google sign-in…";
+
+    try {
+      window.google.accounts.id.prompt(notification => {
+        if (
+          notification.isNotDisplayed() ||
+          notification.isSkippedMoment()
+        ) {
+          googleLoginInProgress = false;
+          authMessage.textContent =
+            "Google sign-in prompt is unavailable in this browser. Please try again or use email sign-in.";
+        } else if (notification.isDismissedMoment()) {
+          googleLoginInProgress = false;
+        }
+      });
+    } catch (error) {
+      console.error("Google sign-in prompt failed:", error);
+      googleLoginInProgress = false;
+      authMessage.textContent =
+        "Google sign-in could not be opened. Please try again.";
     }
   });
 
@@ -1279,7 +1391,8 @@ body {
       return null;
     }
 
-    if (!saved?.access_token || !saved?.user?.email) return null;
+    const savedToken = saved?.access_token || saved?.sessionToken;
+    if (!savedToken || !saved?.user?.email) return null;
 
     let response;
     try {
@@ -1287,7 +1400,7 @@ body {
         method: "GET",
         cache: "no-store",
         headers: {
-          Authorization: "Bearer " + saved.access_token
+          Authorization: "Bearer " + savedToken
         }
       });
     } catch (error) {
@@ -1309,6 +1422,7 @@ body {
 
     return {
       ...saved,
+      access_token: savedToken,
       user: data.user,
       provider: "google"
     };
@@ -1318,6 +1432,7 @@ body {
     try {
       const response = await fetch("/api/config", { cache: "no-store" });
       const config = await response.json();
+      googleClientId = config.googleClientId || "";
 
       if (!response.ok) {
         throw new Error(config.error || "Auth configuration unavailable.");
@@ -1339,6 +1454,12 @@ body {
           }
         }
       );
+
+      void loadGoogleIdentityServices(googleClientId).then(googleReady => {
+        if (!googleReady) {
+          console.warn("Google sign-in unavailable; email/password login remains available.");
+        }
+      });
 
       let initializingAuth = true;
 
