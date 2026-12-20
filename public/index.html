@@ -2384,6 +2384,137 @@ form#form textarea#prompt::placeholder { color: #888 !important; }
   .stop-generation { flex-basis: 36px !important; }
 }
 
+
+/* FILE PICKER + MOBILE COMPOSER FIX */
+#filePicker[hidden] {
+  display: none !important;
+}
+
+form#form {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+}
+
+.composer-plus-wrap {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+}
+
+.composer-plus {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+}
+
+.composer-input-stack {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+form#form textarea#prompt {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  height: 36px;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  font-size: 16px !important;
+  line-height: 20px !important;
+}
+
+form#form textarea#prompt::placeholder {
+  white-space: nowrap !important;
+}
+
+.file-preview {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.file-preview[hidden] {
+  display: none !important;
+}
+
+.file-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #f8f8f8;
+}
+
+.file-preview-chip img {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.file-preview-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #444;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-preview-remove {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #eaeaea;
+  color: #444;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-chip {
+  align-self: flex-start !important;
+}
+
+.send,
+.stop-generation {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+}
+
+@media (max-width: 700px) {
+  form#form {
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  form#form {
+    gap: 8px !important;
+  }
+}
+/* END FILE PICKER + MOBILE COMPOSER FIX */
+
 /* END NEXORA CHATGPT-STYLE WORKSPACE V1 */
 
 </style>
@@ -2439,15 +2570,20 @@ form#form textarea#prompt::placeholder { color: #888 !important; }
               <button class="upload-choice" id="uploadChoice" type="button">＋ Upload file or image</button>
             </div>
           </div>
-          <input id="filePicker" type="file" accept="image/*,.pdf,.txt,.doc,.docx,.csv" hidden>
-          <textarea id="prompt" maxlength="1500" rows="1"
-            placeholder="Ask NEXORA AI anything..." autocomplete="off" required></textarea>
-          <span class="search-chip" id="searchChip" hidden>
-            Search the web
-            <button id="clearSearch" type="button" aria-label="Turn off web search">×</button>
-          </span>
+          <div class="composer-input-stack">
+            <div class="file-preview" id="filePreview" hidden aria-live="polite"></div>
+            <span class="search-chip" id="searchChip" hidden>
+              Search the web
+              <button id="clearSearch" type="button" aria-label="Turn off web search">×</button>
+            </span>
+            <textarea id="prompt" maxlength="1500" rows="1"
+              placeholder="Ask NEXORA AI anything..." autocomplete="off" required></textarea>
+          </div>
           <button class="send" id="send" type="submit" aria-label="Send message" title="Send message">↑</button>
         </form>
+        <input id="filePicker" type="file"
+          accept="image/*,.pdf,.txt,.doc,.docx,.csv"
+          hidden style="display:none">
         <div class="note">NEXORA can make mistakes. Check important info.</div>
       </section>
     </main>
@@ -2505,6 +2641,7 @@ form#form textarea#prompt::placeholder { color: #888 !important; }
   const composerTools = document.getElementById("composerTools");
   const uploadChoice = document.getElementById("uploadChoice");
   const filePicker = document.getElementById("filePicker");
+  const filePreview = document.getElementById("filePreview");
   const searchChip = document.getElementById("searchChip");
   const clearSearch = document.getElementById("clearSearch");
   const THEME_KEY = "nexora-ai-theme-v1";
@@ -2605,6 +2742,60 @@ form#form textarea#prompt::placeholder { color: #888 !important; }
     composerTools.hidden = true;
     composerPlus.setAttribute("aria-expanded", "false");
     filePicker.click();
+  });
+
+  let filePreviewObjectUrl = null;
+
+  function clearFilePreview() {
+    if (filePreviewObjectUrl) {
+      URL.revokeObjectURL(filePreviewObjectUrl);
+      filePreviewObjectUrl = null;
+    }
+    filePicker.value = "";
+    filePreview.replaceChildren();
+    filePreview.hidden = true;
+  }
+
+  filePicker.addEventListener("change", () => {
+    if (filePreviewObjectUrl) {
+      URL.revokeObjectURL(filePreviewObjectUrl);
+      filePreviewObjectUrl = null;
+    }
+
+    filePreview.replaceChildren();
+    const file = filePicker.files && filePicker.files[0];
+
+    if (!file) {
+      filePreview.hidden = true;
+      return;
+    }
+
+    const chip = document.createElement("div");
+    chip.className = "file-preview-chip";
+
+    if (file.type.startsWith("image/")) {
+      filePreviewObjectUrl = URL.createObjectURL(file);
+      const thumbnail = document.createElement("img");
+      thumbnail.src = filePreviewObjectUrl;
+      thumbnail.alt = "";
+      chip.appendChild(thumbnail);
+    }
+
+    const name = document.createElement("span");
+    name.className = "file-preview-name";
+    name.textContent = file.name;
+    chip.appendChild(name);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "file-preview-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    remove.addEventListener("click", clearFilePreview);
+    chip.appendChild(remove);
+
+    filePreview.appendChild(chip);
+    filePreview.hidden = false;
   });
 
   accountAvatar.addEventListener("click", () => {
