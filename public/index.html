@@ -2887,17 +2887,19 @@ textarea {
   clip-path: inset(0 round 999px);
 }
 
-/* Center a narrower Google button while preserving both rounded ends. */
+/* Match Google sign-in button size with the email Sign in button. */
 .auth-modal .google-oauth-button {
-  width: 88% !important;
+  width: 100% !important;
   min-width: 0 !important;
-  max-width: 360px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
   box-sizing: border-box !important;
+  height: 40px !important;
+  min-height: 40px !important;
   overflow: hidden !important;
-  border-radius: 999px !important;
-  clip-path: inset(0 round 999px) !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
 }
 
 .auth-modal .google-oauth-button iframe {
@@ -4241,7 +4243,7 @@ textarea {
             theme: "outline",
             size: "large",
             text: "continue_with",
-            shape: "pill",
+            shape: "rectangular",
             logo_alignment: "left",
             width: buttonWidth,
             click_listener: () => {
