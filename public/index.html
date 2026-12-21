@@ -4054,6 +4054,36 @@ form#form textarea#prompt::placeholder {
             )
           );
 
+          // Listen for the Google iframe before rendering it.
+          let frameReady = false;
+          let frameFallback = null;
+
+          function finishGoogleButtonLoad() {
+            if (frameReady) return;
+            frameReady = true;
+            googleOAuthButton.removeEventListener(
+              "load",
+              handleGoogleFrameLoad,
+              true
+            );
+            if (frameFallback !== null) {
+              clearTimeout(frameFallback);
+            }
+            resolve(true);
+          }
+
+          function handleGoogleFrameLoad(event) {
+            if (event.target?.tagName === "IFRAME") {
+              finishGoogleButtonLoad();
+            }
+          }
+
+          googleOAuthButton.addEventListener(
+            "load",
+            handleGoogleFrameLoad,
+            true
+          );
+
           google.accounts.id.renderButton(googleOAuthButton, {
             type: "standard",
             theme: "outline",
@@ -4068,7 +4098,11 @@ form#form textarea#prompt::placeholder {
             }
           });
           googleButtonRendered = true;
-          resolve(true);
+
+          // Safety timeout if Google's iframe load event is delayed or missed.
+          if (!frameReady) {
+            frameFallback = setTimeout(finishGoogleButtonLoad, 4500);
+          }
         } catch (error) {
           console.error("Google Identity initialization failed:", error);
           resolve(false);
