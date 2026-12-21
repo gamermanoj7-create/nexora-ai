@@ -2928,6 +2928,8 @@ textarea {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   height: 40px !important;
   min-height: 40px !important;
   box-sizing: border-box !important;
@@ -4226,8 +4228,8 @@ textarea {
             googleOAuthButton.getBoundingClientRect().width
           );
           const buttonWidth = Math.min(
-            300,
-            Math.max(200, availableWidth ? availableWidth - 20 : 300)
+            240,
+            Math.max(1, availableWidth || 240)
           );
 
           // Listen for the Google iframe before rendering it.
@@ -4249,24 +4251,6 @@ textarea {
             // Wait for the Google iframe's first layout/paint before revealing it.
             window.requestAnimationFrame(() => {
               window.requestAnimationFrame(() => {
-                const googleFrame = googleOAuthButton.querySelector("iframe");
-                const googleRect = googleFrame
-                  ? googleFrame.getBoundingClientRect()
-                  : null;
-                const googleWidth = googleRect?.width || buttonWidth;
-                const googleHeight = googleRect?.height || 40;
-
-                if (emailAuthButton && googleWidth > 0) {
-                  emailAuthButton.style.width = `${googleWidth}px`;
-                  emailAuthButton.style.maxWidth = `${googleWidth}px`;
-                  emailAuthButton.style.height = `${googleHeight}px`;
-                  emailAuthButton.style.minHeight = `${googleHeight}px`;
-                  emailAuthButton.style.marginLeft = "auto";
-                  emailAuthButton.style.marginRight = "auto";
-                  emailAuthButton.style.borderRadius = "0px";
-                  emailAuthButton.style.boxSizing = "border-box";
-                }
-
                 googleOAuthButton.style.visibility = "visible";
                 resolve(true);
               });
