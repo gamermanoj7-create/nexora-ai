@@ -2875,11 +2875,22 @@ textarea {
 }
 
 .auth-modal .google-oauth-button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
   height: 40px !important;
   min-height: 40px !important;
-  border-radius: 13px !important;
+  border-radius: 999px !important;
   overflow: hidden !important;
-  clip-path: inset(0 round 13px);
+  clip-path: inset(0 round 999px);
+}
+
+.auth-modal .google-oauth-button iframe {
+  display: block !important;
+  max-width: 100% !important;
+  border: 0 !important;
 }
 /* END NEXORA AUTH BUTTON HEIGHT MATCH */
 
