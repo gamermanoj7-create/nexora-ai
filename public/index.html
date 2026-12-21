@@ -717,6 +717,7 @@ body {
 }
 
 .auth-modal .google-oauth-button {
+  height: 50px;
   min-height: 50px;
   margin-top: 12px !important;
   overflow: hidden;
@@ -2916,6 +2917,7 @@ form#form textarea#prompt::placeholder {
 
   let supabase = null;
   let session = null;
+  let skipInitialSignedOutRender = true;
   let conversations = [];
   let activeId = null;
   let busy = false;
@@ -4013,6 +4015,7 @@ form#form textarea#prompt::placeholder {
   });
 
   const googleOAuthButton = document.getElementById("googleOAuthButton");
+  let googleButtonRendered = false;
   let googleLoginInProgress = false;
   let googleClientId = "";
 
@@ -4026,6 +4029,11 @@ form#form textarea#prompt::placeholder {
 
       const initializeGoogle = () => {
         try {
+          if (googleButtonRendered) {
+            resolve(true);
+            return;
+          }
+
           if (!window.google?.accounts?.id) {
             resolve(false);
             return;
@@ -4059,6 +4067,7 @@ form#form textarea#prompt::placeholder {
               authMessage.textContent = "Opening Google sign-in…";
             }
           });
+          googleButtonRendered = true;
           resolve(true);
         } catch (error) {
           console.error("Google Identity initialization failed:", error);
@@ -4233,6 +4242,7 @@ form#form textarea#prompt::placeholder {
     usageFill.classList.remove("usage-warn", "usage-danger");
 
     if (signedIn) {
+      skipInitialSignedOutRender = false;
       showAuth(false);
       try {
         await loadCloudConversations();
@@ -4245,7 +4255,15 @@ form#form textarea#prompt::placeholder {
       memoryOverlay.classList.remove("open");
       conversations = [];
       activeId = null;
-      renderAll();
+
+      // Initial empty chat is already rendered before auth initialization.
+      // Skip only that duplicate startup redraw; keep later logout redraws.
+      if (skipInitialSignedOutRender) {
+        skipInitialSignedOutRender = false;
+      } else {
+        renderAll();
+      }
+
       usageLabel.textContent = "";
       showAuth(true);
     }
