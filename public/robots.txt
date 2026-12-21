@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nexora-ai.gamermanoj7-createnexora-ai.workers.dev/sitemap.xml
