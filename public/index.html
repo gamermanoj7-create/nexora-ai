@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 
 
 
@@ -2793,6 +2793,73 @@ form#form textarea#prompt::placeholder {
 }
 </script>
   <meta name="google-site-verification" content="z2BG4XR3u03iUCrq0Hv5syO2pO2joRHckFisWVI75go" />
+
+<style>
+/* NEXORA MOBILE CHAT + KEYBOARD LAYOUT FIX */
+@media (max-width: 700px) {
+  html, body {
+    width: 100%;
+    height: var(--nexora-viewport-height, 100dvh) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .layout, .workspace {
+    height: var(--nexora-viewport-height, 100dvh) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .workspace {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  main {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    padding-bottom: 0 !important;
+  }
+
+  .chat {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #messages {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  form#form {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 8px 0 max(8px, env(safe-area-inset-bottom)) !important;
+  }
+
+  form#form textarea#prompt {
+    font-size: 16px !important;
+    line-height: 21px !important;
+    max-height: 120px !important;
+  }
+
+  .note, footer {
+    display: none !important;
+  }
+}
+/* END NEXORA MOBILE CHAT + KEYBOARD LAYOUT FIX */
+</style>
+
 </head>
 <body>
 <header>
@@ -2859,7 +2926,7 @@ form#form textarea#prompt::placeholder {
         <input id="filePicker" type="file"
           accept="image/*,.pdf,.txt,.doc,.docx,.csv"
           hidden style="display:none">
-        <div class="note">NEXORA can make mistakes. Check important info.</div>
+
       </section>
     </main>
     <footer>© 2026 NEXORA Technologies · All rights reserved.</footer>
