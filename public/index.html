@@ -2887,33 +2887,22 @@ textarea {
   clip-path: inset(0 round 999px);
 }
 
+/* Keep Google's generated iframe at its API-defined width.
+   The parent clips only the outer edge; Google owns the pill button shape. */
+.auth-modal .google-oauth-button {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  border-radius: 999px !important;
+  clip-path: inset(0 round 999px) !important;
+}
+
 .auth-modal .google-oauth-button iframe {
   display: block !important;
-  max-width: 100% !important;
   border: 0 !important;
 }
-/* MOBILE GOOGLE BUTTON WIDTH + PILL FIX — 320–430PX */
-@media screen and (min-width: 320px) and (max-width: 430px) {
-  .auth-modal .google-oauth-button {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    border-radius: 999px !important;
-    clip-path: inset(0 round 999px) !important;
-  }
-
-  .auth-modal .google-oauth-button iframe {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-}
-/* END MOBILE GOOGLE BUTTON WIDTH + PILL FIX */
 
 /* END NEXORA AUTH BUTTON HEIGHT MATCH */
 
@@ -4199,12 +4188,14 @@ textarea {
             cancel_on_tap_outside: true
           });
 
+          // Use the real available container width. Google renders the
+          // button inside its own iframe, so do not stretch that iframe with CSS.
+          const availableWidth = Math.floor(
+            googleOAuthButton.getBoundingClientRect().width
+          );
           const buttonWidth = Math.min(
-            356,
-            Math.max(
-              200,
-              Math.floor(googleOAuthButton.getBoundingClientRect().width || 356)
-            )
+            400,
+            Math.max(200, availableWidth || 400)
           );
 
           // Listen for the Google iframe before rendering it.
