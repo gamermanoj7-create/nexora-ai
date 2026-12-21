@@ -2887,12 +2887,13 @@ textarea {
   clip-path: inset(0 round 999px);
 }
 
-/* Keep Google's generated iframe at its API-defined width.
-   The parent clips only the outer edge; Google owns the pill button shape. */
+/* Center a narrower Google button while preserving both rounded ends. */
 .auth-modal .google-oauth-button {
-  width: 100% !important;
+  width: 88% !important;
   min-width: 0 !important;
-  max-width: 100% !important;
+  max-width: 360px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
   border-radius: 999px !important;
