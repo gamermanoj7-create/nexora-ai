@@ -3266,13 +3266,20 @@ form#form textarea#prompt::placeholder {
 
     if (session.provider === "google") {
       try {
-        await fetch("/api/auth/logout", {
+        const response = await fetch("/api/auth/logout", {
           method: "POST",
-          headers: { Authorization: "Bearer " + session.access_token }
+          credentials: "same-origin",
+          cache: "no-store"
         });
+        if (!response.ok) {
+          throw new Error("Google session revocation failed.");
+        }
       } catch (error) {
         console.error("Google logout request failed:", error);
+        alert("Could not securely sign out. Please check your connection and try again.");
+        return;
       }
+
       try { localStorage.removeItem("nexora-google-session-v1"); } catch {}
 
       suppressSupabaseAuthEvents = true;
@@ -3292,14 +3299,23 @@ form#form textarea#prompt::placeholder {
   });
 
   async function apiFetch(path, options = {}) {
-    const token = session?.access_token;
-    if (!token) throw new Error("Please sign in to continue.");
+    if (!session) throw new Error("Please sign in to continue.");
 
     const headers = new Headers(options.headers || {});
-    headers.set("Authorization", "Bearer " + token);
+
+    if (session.provider !== "google") {
+      const token = session.access_token;
+      if (!token) throw new Error("Please sign in to continue.");
+      headers.set("Authorization", "Bearer " + token);
+    }
+
     if (options.body) headers.set("Content-Type", "application/json");
 
-    const response = await fetch(path, { ...options, headers });
+    const response = await fetch(path, {
+      ...options,
+      headers,
+      credentials: "same-origin"
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Request failed.");
     return data;
@@ -3925,33 +3941,25 @@ form#form textarea#prompt::placeholder {
       if (result.error) throw result.error;
 
       if (result.data.session) {
-        let previousGoogleSession = session?.provider === "google"
-          ? session
-          : null;
-
-        if (!previousGoogleSession) {
-          try {
-            previousGoogleSession = JSON.parse(
-              localStorage.getItem("nexora-google-session-v1") || "null"
-            );
-          } catch {}
-        }
-
         try {
           localStorage.removeItem("nexora-google-session-v1");
         } catch {}
 
-        if (previousGoogleSession?.access_token) {
-          try {
-            await fetch("/api/auth/logout", {
-              method: "POST",
-              headers: {
-                Authorization: "Bearer " + previousGoogleSession.access_token
-              }
-            });
-          } catch (error) {
-            console.warn("Previous Google session logout failed:", error);
+        // Always revoke any previous Google cookie before using Supabase.
+        try {
+          const logoutResponse = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store"
+          });
+
+          if (!logoutResponse.ok) {
+            throw new Error("Google session could not be cleared.");
           }
+        } catch (error) {
+          console.error("Google session cleanup failed:", error);
+          await supabase.auth.signOut({ scope: "local" });
+          throw new Error("Could not safely switch accounts. Please try again.");
         }
 
         await applySession(result.data.session);
@@ -4052,6 +4060,32 @@ form#form textarea#prompt::placeholder {
     });
   }
 
+  async function activateGoogleSession(googleSession) {
+    // Clear any previous Supabase session before switching to Google.
+    suppressSupabaseAuthEvents = true;
+    try {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      await applySession(googleSession);
+    } catch (error) {
+      try {
+        const cleanupResponse = await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (!cleanupResponse.ok) {
+          throw new Error("Google session cleanup was rejected.");
+        }
+      } catch (cleanupError) {
+        console.error("Google session cleanup failed:", cleanupError);
+      }
+      throw new Error("Could not safely switch accounts. Please try again.");
+    } finally {
+      suppressSupabaseAuthEvents = false;
+    }
+  }
+
   async function handleGoogleCredential(credentialResponse) {
     if (!credentialResponse?.credential) {
       googleLoginInProgress = false;
@@ -4064,6 +4098,7 @@ form#form textarea#prompt::placeholder {
 
       const response = await fetch("/api/auth/google", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({
@@ -4073,24 +4108,20 @@ form#form textarea#prompt::placeholder {
 
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok || !data.sessionToken || !data.user?.email) {
+      if (!response.ok || !data.user?.email) {
         throw new Error(data.error || "Google sign-in verification failed.");
       }
 
       const googleSession = {
-        access_token: data.sessionToken,
         user: data.user,
         expiresAt: data.expiresAt,
         provider: "google"
       };
 
-      localStorage.setItem(
-        "nexora-google-session-v1",
-        JSON.stringify(googleSession)
-      );
+      try { localStorage.removeItem("nexora-google-session-v1"); } catch {}
 
       googleLoginInProgress = false;
-      await applySession(googleSession);
+      await activateGoogleSession(googleSession);
     } catch (error) {
       console.error("Google credential sign-in failed:", error);
       authMessage.textContent =
@@ -4111,30 +4142,27 @@ form#form textarea#prompt::placeholder {
       authMessage.textContent = "Verifying your Google account…";
       const response = await fetch("/api/auth/google", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({ accessToken: tokenResponse.access_token })
       });
 
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.sessionToken || !data.user?.email) {
+      if (!response.ok || !data.user?.email) {
         throw new Error(data.error || "Google sign-in verification failed.");
       }
 
       const googleSession = {
-        access_token: data.sessionToken,
         user: data.user,
         expiresAt: data.expiresAt,
         provider: "google"
       };
 
-      localStorage.setItem(
-        "nexora-google-session-v1",
-        JSON.stringify(googleSession)
-      );
+      try { localStorage.removeItem("nexora-google-session-v1"); } catch {}
 
       googleLoginInProgress = false;
-      await applySession(googleSession);
+      await activateGoogleSession(googleSession);
     } catch (error) {
       console.error("Google access-token sign-in failed:", error);
       authMessage.textContent =
@@ -4191,52 +4219,33 @@ form#form textarea#prompt::placeholder {
   }
 
   async function readGoogleSession() {
-    let saved;
+    // Google session is restored only through the HttpOnly cookie.
+    try {
+      localStorage.removeItem("nexora-google-session-v1");
+    } catch {}
 
     try {
-      saved = JSON.parse(
-        localStorage.getItem("nexora-google-session-v1") || "null"
-      );
-    } catch {
-      return null;
-    }
-
-    const savedToken = saved?.access_token || saved?.sessionToken;
-    if (!savedToken || !saved?.user?.email) return null;
-
-    let response;
-    try {
-      response = await fetch("/api/me", {
+      const response = await fetch("/api/me", {
         method: "GET",
         cache: "no-store",
-        headers: {
-          Authorization: "Bearer " + savedToken
-        }
+        credentials: "same-origin"
       });
-    } catch (error) {
-      console.warn("Google session validation unavailable:", error);
+
+      if (!response.ok) return null;
+
+      const data = await response.json().catch(() => ({}));
+      if (!data.user?.id || !data.user?.email) return null;
+
+      return {
+        user: data.user,
+        provider: "google"
+      };
+    } catch {
+      console.warn("Google cookie session validation unavailable.");
       return null;
     }
-
-    if (response.status === 401 || response.status === 403) {
-      try {
-        localStorage.removeItem("nexora-google-session-v1");
-      } catch {}
-      return null;
-    }
-
-    if (!response.ok) return null;
-
-    const data = await response.json().catch(() => ({}));
-    if (!data.user?.id || !data.user?.email) return null;
-
-    return {
-      ...saved,
-      access_token: savedToken,
-      user: data.user,
-      provider: "google"
-    };
   }
+
 
   async function initialize() {
     try {
@@ -4299,6 +4308,26 @@ form#form textarea#prompt::placeholder {
       if (error) throw error;
 
       if (data.session) {
+        // A restored Supabase session must never coexist with a Google cookie.
+        try {
+          const logoutResponse = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store"
+          });
+          if (!logoutResponse.ok) {
+            throw new Error("Previous Google session could not be cleared.");
+          }
+        } catch (cleanupError) {
+          console.error("Startup session cleanup failed:", cleanupError);
+          try {
+            await supabase.auth.signOut({ scope: "local" });
+          } catch (signOutError) {
+            console.error("Supabase cleanup failed:", signOutError);
+          }
+          throw new Error("Could not safely restore your account. Please refresh and try again.");
+        }
+
         try { localStorage.removeItem("nexora-google-session-v1"); } catch {}
         await applySession(data.session);
       } else {
