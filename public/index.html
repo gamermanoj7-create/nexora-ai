@@ -3742,12 +3742,10 @@ form#form textarea#prompt::placeholder {
   }
 
   async function loadCloudConversations() {
-    conversations = [];
-    activeId = null;
-    renderAll();
-
+    // Load history data before changing the visible chat to avoid
+    // clearing and rebuilding the message list several times on refresh.
     const data = await apiFetch("/api/conversations");
-    conversations = (data.conversations || []).map(c => ({
+    const nextConversations = (data.conversations || []).map(c => ({
       id: c.id,
       title: c.title || "Conversation",
       createdAt: Date.parse(c.createdAt) || Date.now(),
@@ -3755,10 +3753,33 @@ form#form textarea#prompt::placeholder {
       messages: [],
       cloud: true
     }));
-    activeId = conversations[0]?.id || null;
-    renderAll();
+    const nextActiveId = nextConversations[0]?.id || null;
 
-    if (activeId) await openConversation(activeId);
+    if (nextActiveId) {
+      const conversation = nextConversations[0];
+
+      try {
+        const conversationData = await apiFetch(
+          "/api/conversations/" + encodeURIComponent(nextActiveId)
+        );
+        conversation.title =
+          conversationData.conversation?.title || conversation.title;
+        conversation.messages = (conversationData.messages || []).map(m => ({
+          role: m.role,
+          content: m.content
+        }));
+        conversation.cloud = true;
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+
+    // Commit the loaded state together and render the chat only once.
+    conversations = nextConversations;
+    activeId = nextActiveId;
+    renderAll();
+    sidebar.classList.remove("open");
+
     await refreshUsage();
   }
 
