@@ -30,7 +30,24 @@
   ],
   "vars": {
     "SUPABASE_URL": "https://adreddwjinmghyrfshpx.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_VTxb2hczX65w8WfTVvLZPg_zU3hxXOc"
-  ,
-    "GOOGLE_CLIENT_ID": "303599852662-1fhfuaa3mslrdc0baiqegcrl8k71fft3.apps.googleusercontent.com"}
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_VTxb2hczX65w8WfTVvLZPg_zU3hxXOc",
+    "GOOGLE_CLIENT_ID": "303599852662-1fhfuaa3mslrdc0baiqegcrl8k71fft3.apps.googleusercontent.com"
+  },
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://preview.invalid",
+      "SUPABASE_PUBLISHABLE_KEY": "preview-disabled",
+      "GOOGLE_CLIENT_ID": "preview-disabled"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "nexora-preview-db",
+        "database_id": "7c469673-9ed8-4ea8-9292-884100573a1b"
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    }
+  }
 }
