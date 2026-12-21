@@ -2874,7 +2874,7 @@ form#form textarea#prompt::placeholder {
       <button class="primary" id="emailAuthButton" type="submit">Sign in</button>
     </form>
     <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-    <div id="googleOAuthButton" class="google-oauth-button" aria-label="Continue with Google"></div>
+    <div id="googleOAuthButton" class="google-oauth-button" aria-label="Continue with Google" style="visibility:hidden"></div>
     <button id="authModeButton" type="button">Create a new account</button>
     <button id="authCloseButton" type="button">Close</button>
     <p class="auth-message" id="authMessage" aria-live="polite"></p>
@@ -4090,7 +4090,14 @@ form#form textarea#prompt::placeholder {
             if (frameFallback !== null) {
               clearTimeout(frameFallback);
             }
-            resolve(true);
+
+            // Wait for the Google iframe's first layout/paint before revealing it.
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => {
+                googleOAuthButton.style.visibility = "visible";
+                resolve(true);
+              });
+            });
           }
 
           function handleGoogleFrameLoad(event) {
