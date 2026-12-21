@@ -2910,13 +2910,15 @@ textarea {
 /* END NEXORA AUTH BUTTON HEIGHT MATCH */
 
 
-/* NEXORA AUTH BUTTONS — MATCHED SIZE, SQUARE CORNERS */
+/* NEXORA EMAIL SIGN-IN — MATCH GOOGLE SIZE, KEEP ROUNDED CORNERS */
 .auth-modal #authForm button.primary {
   display: block !important;
   height: 40px !important;
   min-height: 40px !important;
   box-sizing: border-box !important;
-  border-radius: 0 !important;
+  border-radius: 13px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 
 .auth-modal .google-oauth-button {
@@ -4248,13 +4250,20 @@ textarea {
             window.requestAnimationFrame(() => {
               window.requestAnimationFrame(() => {
                 const googleFrame = googleOAuthButton.querySelector("iframe");
-                const googleWidth = googleFrame
-                  ? googleFrame.getBoundingClientRect().width
-                  : 0;
+                const googleRect = googleFrame
+                  ? googleFrame.getBoundingClientRect()
+                  : null;
+                const googleWidth = googleRect?.width || buttonWidth;
+                const googleHeight = googleRect?.height || 40;
 
-                if (googleWidth > 0 && emailAuthButton) {
+                if (emailAuthButton && googleWidth > 0) {
                   emailAuthButton.style.width = `${googleWidth}px`;
                   emailAuthButton.style.maxWidth = `${googleWidth}px`;
+                  emailAuthButton.style.height = `${googleHeight}px`;
+                  emailAuthButton.style.minHeight = `${googleHeight}px`;
+                  emailAuthButton.style.marginLeft = "auto";
+                  emailAuthButton.style.marginRight = "auto";
+                  emailAuthButton.style.borderRadius = "13px";
                   emailAuthButton.style.boxSizing = "border-box";
                 }
 
