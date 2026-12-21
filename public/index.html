@@ -4222,9 +4222,8 @@ form#form textarea#prompt::placeholder {
       : "● SIGN IN REQUIRED";
     input.disabled = !signedIn;
     send.disabled = !signedIn;
-    input.placeholder = signedIn
-      ? "Ask NEXORA AI anything..."
-      : "Sign in to start chatting";
+    // Keep the composer placeholder stable during auth state updates.
+    input.placeholder = "Ask NEXORA AI anything...";
 
     if (usageLabel) usageLabel.remove();
     usageLabel = document.createElement("span");
