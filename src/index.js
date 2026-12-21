@@ -14,11 +14,87 @@ Do not infer sensitive facts or treat memory entries as verified identity.
 `;
 
 const FREE_DAILY_LIMIT = 20;
+const GOOGLE_COOKIE = "__Host-nexora_session";
+const GOOGLE_SESSION_MAX_AGE = 30 * 24 * 60 * 60;
 
-function json(data, status = 200) {
+async function readJson(request, maxBytes) {
+  let reader;
+  try {
+    const declaredHeader = request.headers.get("content-length");
+    if (declaredHeader !== null) {
+      if (!/^\d+$/.test(declaredHeader) || Number(declaredHeader) > maxBytes) {
+        return { ok: false };
+      }
+    }
+
+    if (!request.body) return { ok: false };
+
+    reader = request.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let raw = "";
+    let total = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { ok: false };
+      }
+
+      raw += decoder.decode(value, { stream: true });
+    }
+
+    raw += decoder.decode();
+    if (!raw) return { ok: false };
+
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return { ok: false };
+    }
+
+    return { ok: true, value };
+  } catch {
+    try { await reader?.cancel(); } catch {}
+    return { ok: false };
+  } finally {
+    try { reader?.releaseLock(); } catch {}
+  }
+}
+
+function getCookie(request, name) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  for (const part of cookieHeader.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) {
+      return part.slice(index + 1).trim();
+    }
+  }
+  return "";
+}
+
+function googleSessionCookie(token) {
+  return `${GOOGLE_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${GOOGLE_SESSION_MAX_AGE}`;
+}
+
+function clearGoogleSessionCookie() {
+  return `${GOOGLE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      ...extraHeaders
+    }
   });
 }
 
@@ -129,7 +205,8 @@ async function getGoogleJwks(forceRefresh = false) {
   }
 
   const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
-    headers: { "Accept": "application/json" }
+    headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(8000)
   });
 
   if (!response.ok) {
@@ -235,7 +312,10 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
   const tokenInfoResponse = await fetch(
     "https://oauth2.googleapis.com/tokeninfo?access_token=" +
       encodeURIComponent(accessToken),
-    { headers: { "Accept": "application/json" } }
+    {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(8000)
+    }
   );
 
   const tokenInfo = await tokenInfoResponse.json().catch(() => ({}));
@@ -285,7 +365,8 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
       headers: {
         "Accept": "application/json",
         "Authorization": "Bearer " + accessToken
-      }
+      },
+      signal: AbortSignal.timeout(8000)
     }
   );
 
@@ -313,7 +394,12 @@ async function verifyGoogleAccessToken(accessToken, clientId) {
 
 async function createGoogleSession(request, env) {
   try {
-    const body = await request.json();
+    const parsed = await readJson(request, 16384);
+    if (!parsed.ok) {
+      return json({ error: "Invalid sign-in request." }, 400);
+    }
+
+    const body = parsed.value;
     let idToken = body.credential;
     let claims = null;
 
@@ -338,7 +424,8 @@ async function createGoogleSession(request, env) {
           client_secret: env.GOOGLE_CLIENT_SECRET,
           redirect_uri: "postmessage",
           grant_type: "authorization_code"
-        })
+        }),
+        signal: AbortSignal.timeout(10000)
       });
 
       const tokenData = await tokenResponse.json().catch(() => ({}));
@@ -377,59 +464,76 @@ async function createGoogleSession(request, env) {
       VALUES (?, ?, ?, ?)
     `).bind(sessionId, user.id, tokenHash, expiresAt).run();
 
-    return json({
-      sessionToken: token,
-      user,
-      expiresAt
-    });
+    return json(
+      { user, expiresAt },
+      200,
+      { "Set-Cookie": googleSessionCookie(token) }
+    );
   } catch (error) {
-    console.error("GOOGLE_AUTH_ERROR:", error?.message || String(error));
+    console.error("GOOGLE_AUTH_FAILED");
     return json({ error: "Google sign-in failed. Please try again." }, 401);
   }
 }
 
 async function logoutGoogleSession(request, env) {
+  const cookieToken = getCookie(request, GOOGLE_COOKIE);
   const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.startsWith("Bearer ")
+  const legacyToken = authorization.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
 
-  if (token) {
+  // Never hash unbounded values from request headers.
+  const tokens = new Set();
+  if (cookieToken && cookieToken.length <= 512) {
+    tokens.add(cookieToken);
+  }
+  if (legacyToken && legacyToken.length <= 8192) {
+    tokens.add(legacyToken);
+  }
+
+  for (const token of tokens) {
     const hash = await sha256Hex(token);
     await env.DB.prepare(
       "DELETE FROM sessions WHERE token_hash = ?"
     ).bind(hash).run();
   }
 
-  return json({ success: true });
+  return json(
+    { success: true },
+    200,
+    { "Set-Cookie": clearGoogleSessionCookie() }
+  );
 }
 
 async function authenticate(request, env) {
+  // Google sessions are accepted only through the HttpOnly cookie.
+  const cookieToken = getCookie(request, GOOGLE_COOKIE);
+
+  if (cookieToken && cookieToken.length <= 512) {
+    const tokenHash = await sha256Hex(cookieToken);
+    const googleSession = await env.DB.prepare(`
+      SELECT user_id
+      FROM sessions
+      WHERE token_hash = ? AND expires_at > ?
+      LIMIT 1
+    `).bind(tokenHash, new Date().toISOString()).first();
+
+    if (googleSession?.user_id) {
+      const user = await env.DB.prepare(`
+        SELECT id, email FROM users WHERE id = ? LIMIT 1
+      `).bind(googleSession.user_id).first();
+
+      if (user?.id && user?.email) return user;
+    }
+  }
+
+  // Supabase Email/Password continues using its own Bearer token.
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
 
-  if (!token) return null;
-
-  // First check NEXORA's own Google sessions.
-  const tokenHash = await sha256Hex(token);
-  const googleSession = await env.DB.prepare(`
-    SELECT user_id
-    FROM sessions
-    WHERE token_hash = ? AND expires_at > ?
-    LIMIT 1
-  `).bind(tokenHash, new Date().toISOString()).first();
-
-  if (googleSession?.user_id) {
-    const user = await env.DB.prepare(`
-      SELECT id, email FROM users WHERE id = ? LIMIT 1
-    `).bind(googleSession.user_id).first();
-
-    if (user?.id && user?.email) return user;
-  }
-
-  // Preserve existing Supabase Email/Password authentication.
+  if (!token || token.length > 8192) return null;
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
 
   const response = await fetch(
@@ -438,7 +542,8 @@ async function authenticate(request, env) {
       headers: {
         apikey: env.SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${token}`
-      }
+      },
+      signal: AbortSignal.timeout(8000)
     }
   );
 
@@ -462,7 +567,10 @@ async function requireUser(request, env) {
 }
 
 async function handleChat(request, env, user) {
-  const body = await request.json();
+  const parsed = await readJson(request, 12288);
+  if (!parsed.ok) return json({ error: "Invalid message request." }, 400);
+
+  const body = parsed.value;
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const conversationId = String(body.conversationId || "");
   const title = String(body.title || "New Conversation").slice(0, 120);
@@ -551,7 +659,7 @@ async function handleChat(request, env, user) {
     try {
       savedMemory = await memoryContext(env, user.id);
     } catch (memoryError) {
-      console.error("NEXORA_MEMORY_CONTEXT_ERROR:", memoryError?.message || String(memoryError));
+      console.error("NEXORA_MEMORY_CONTEXT_FAILED");
     }
 
     const referenceContext = [];
@@ -683,7 +791,7 @@ WEB SEARCH RULES:
       try {
         await extractMemories(env, user.id, prompt);
       } catch (memoryError) {
-        console.error("NEXORA_MEMORY_EXTRACTION_ERROR:", memoryError?.message || String(memoryError));
+        console.error("NEXORA_MEMORY_EXTRACTION_FAILED");
       }
     }
 
@@ -702,10 +810,10 @@ WEB SEARCH RULES:
         WHERE user_id = ? AND usage_date = ?
       `).bind(user.id, usageDate).run();
     } catch (refundError) {
-      console.error("NEXORA_QUOTA_REFUND_ERROR:", refundError?.message || String(refundError));
+      console.error("NEXORA_QUOTA_REFUND_FAILED");
     }
 
-    console.error("NEXORA_AI_ERROR:", error?.message || String(error));
+    console.error("NEXORA_AI_REQUEST_FAILED");
     return json({ error: error.publicMessage || "AI service temporarily unavailable." }, error.status || 500);
   }
 }
@@ -714,6 +822,17 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // Reject cross-origin browser mutations (CSRF protection).
+    if (
+      path.startsWith("/api/") &&
+      !["GET", "HEAD", "OPTIONS"].includes(request.method)
+    ) {
+      const origin = request.headers.get("Origin");
+      if (!origin || origin !== url.origin) {
+        return json({ error: "Cross-origin request rejected." }, 403);
+      }
+    }
 
     if (path === "/api/health") {
       return json({ status: "online", product: "NEXORA AI" });
@@ -739,17 +858,42 @@ export default {
     }
 
     if (!path.startsWith("/api/")) {
-      return env.ASSETS.fetch(request);
+      const assetResponse = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetResponse.headers);
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers
+      });
     }
 
     if (path === "/api/memories" || path === "/api/memories/settings" || path.startsWith("/api/memories/")) {
+      const allowedMethods = path === "/api/memories"
+        ? ["GET", "POST"]
+        : path === "/api/memories/settings"
+          ? ["PUT"]
+          : ["PATCH", "DELETE"];
+
+      if (!allowedMethods.includes(request.method)) {
+        return json(
+          { error: "Method not allowed." },
+          405,
+          { "Allow": allowedMethods.join(", ") }
+        );
+      }
+
       try {
         const user = await requireUser(request, env);
         if (!user) return json({ error: "Unauthorized." }, 401);
         const result = await memoryRoute(request, env, user, path);
         if (result) return result;
       } catch (error) {
-        console.error("NEXORA_MEMORY_API_ERROR:", error?.message || String(error));
+        console.error("NEXORA_MEMORY_API_FAILED");
         return json({ error: "Unable to process memory request." }, 500);
       }
     }
@@ -760,7 +904,7 @@ export default {
         if (!user) return json({ error: "Please sign in to continue." }, 401);
         return await handleChat(request, env, user);
       } catch (error) {
-        console.error("NEXORA_CHAT_ERROR:", error?.message || String(error));
+        console.error("NEXORA_CHAT_REQUEST_FAILED");
         return json({ error: "Unable to process your message." }, 500);
       }
     }

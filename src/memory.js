@@ -2,16 +2,51 @@ const MAX_MEMORIES = 30;
 const MAX_LENGTH = 300;
 
 function response(data, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+    }
+  });
 }
 
 async function readBody(request) {
+  let reader;
   try {
-    const declared = Number(request.headers.get("content-length") || 0);
-    if (declared > 4096) return { ok: false };
+    const maxBytes = 4096;
+    const declaredHeader = request.headers.get("content-length");
+    if (declaredHeader !== null) {
+      if (!/^\d+$/.test(declaredHeader) || Number(declaredHeader) > maxBytes) {
+        return { ok: false };
+      }
+    }
 
-    const raw = await request.text();
-    if (!raw || raw.length > 4096) return { ok: false };
+    if (!request.body) return { ok: false };
+
+    reader = request.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let raw = "";
+    let total = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { ok: false };
+      }
+
+      raw += decoder.decode(value, { stream: true });
+    }
+
+    raw += decoder.decode();
+    if (!raw) return { ok: false };
 
     const value = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -19,7 +54,10 @@ async function readBody(request) {
     }
     return { ok: true, value };
   } catch {
+    try { await reader?.cancel(); } catch {}
     return { ok: false };
+  } finally {
+    try { reader?.releaseLock(); } catch {}
   }
 }
 
