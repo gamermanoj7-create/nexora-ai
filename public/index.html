@@ -4187,6 +4187,7 @@ textarea {
   });
 
   const googleOAuthButton = document.getElementById("googleOAuthButton");
+  const emailAuthButton = document.getElementById("emailAuthButton");
   let googleButtonRendered = false;
   let googleLoginInProgress = false;
   let googleClientId = "";
@@ -4247,6 +4248,17 @@ textarea {
             // Wait for the Google iframe's first layout/paint before revealing it.
             window.requestAnimationFrame(() => {
               window.requestAnimationFrame(() => {
+                const googleFrame = googleOAuthButton.querySelector("iframe");
+                const googleWidth = googleFrame
+                  ? googleFrame.getBoundingClientRect().width
+                  : 0;
+
+                if (googleWidth > 0 && emailAuthButton) {
+                  emailAuthButton.style.width = `${googleWidth}px`;
+                  emailAuthButton.style.maxWidth = `${googleWidth}px`;
+                  emailAuthButton.style.boxSizing = "border-box";
+                }
+
                 googleOAuthButton.style.visibility = "visible";
                 resolve(true);
               });
