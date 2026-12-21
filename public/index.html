@@ -2892,6 +2892,29 @@ textarea {
   max-width: 100% !important;
   border: 0 !important;
 }
+/* MOBILE GOOGLE BUTTON WIDTH + PILL FIX — 320–430PX */
+@media screen and (min-width: 320px) and (max-width: 430px) {
+  .auth-modal .google-oauth-button {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    border-radius: 999px !important;
+    clip-path: inset(0 round 999px) !important;
+  }
+
+  .auth-modal .google-oauth-button iframe {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+/* END MOBILE GOOGLE BUTTON WIDTH + PILL FIX */
+
 /* END NEXORA AUTH BUTTON HEIGHT MATCH */
 
 </style>
