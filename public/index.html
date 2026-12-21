@@ -4226,8 +4226,8 @@ textarea {
             googleOAuthButton.getBoundingClientRect().width
           );
           const buttonWidth = Math.min(
-            380,
-            Math.max(200, availableWidth ? availableWidth - 20 : 380)
+            300,
+            Math.max(200, availableWidth ? availableWidth - 20 : 300)
           );
 
           // Listen for the Google iframe before rendering it.
@@ -4288,7 +4288,7 @@ textarea {
           google.accounts.id.renderButton(googleOAuthButton, {
             type: "standard",
             theme: "outline",
-            size: "medium",
+            size: "large",
             text: "continue_with",
             shape: "rectangular",
             logo_alignment: "left",
