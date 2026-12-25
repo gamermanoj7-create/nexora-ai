@@ -69,4 +69,4 @@ Search engine submission does not guarantee indexing or ranking.
 
 ## License
 
-No license is granted by this repository unless a license file is added by the owner.
+This is proprietary software. All rights reserved. See [LICENSE](LICENSE) for details.
