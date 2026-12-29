@@ -1,5 +1,6 @@
 import { memoryContext, extractMemories, memoryRoute } from "./memory.js";
 import { analyzeBrainTask } from "./brain.js";
+import { executeTool, listAvailableTools } from "./tools.mjs";
 
 const SYSTEM_PROMPT = `
 You are NEXORA AI, the assistant of NEXORA Technologies.
@@ -97,73 +98,6 @@ function json(data, status = 200, extraHeaders = {}) {
       ...extraHeaders
     }
   });
-}
-
-async function performWebSearch(env, query) {
-  if (!env.TAVILY_API_KEY) {
-    const error = new Error("Web Search is not configured. Add the TAVILY_API_KEY secret.");
-    error.status = 503;
-    error.publicMessage = error.message;
-    throw error;
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-
-  try {
-    const response = await fetch("https://api.tavily.com/search", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.TAVILY_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        query: query.slice(0, 500),
-        search_depth: "basic",
-        max_results: 5,
-        include_answer: false,
-        include_raw_content: false
-      }),
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      const error = new Error("Web Search is temporarily unavailable. Please try again.");
-      error.status = 503;
-      error.publicMessage = error.message;
-      throw error;
-    }
-
-    const data = await response.json();
-    return (Array.isArray(data.results) ? data.results : [])
-      .slice(0, 5)
-      .map(item => {
-        let url;
-        try {
-          url = new URL(String(item.url || ""));
-        } catch {
-          return null;
-        }
-
-        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-
-        return {
-          title: String(item.title || "Web source").slice(0, 200),
-          url: url.href,
-          content: String(item.content || "").slice(0, 1200)
-        };
-      })
-      .filter(Boolean);
-  } catch (error) {
-    if (error.status) throw error;
-
-    const unavailable = new Error("Web Search is temporarily unavailable. Please try again.");
-    unavailable.status = 503;
-    unavailable.publicMessage = unavailable.message;
-    throw unavailable;
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 function todayIndia() {
@@ -655,12 +589,35 @@ async function handleChat(request, env, user) {
     // Validate regeneration before spending a Tavily search credit.
     let searchResults = [];
     let searchUnavailable = false;
+    let webSearchExecution = {
+      tool: "web_search",
+      status: searchEnabled ? "pending" : "disabled",
+      attempts: 0
+    };
 
     if (brainRoute.selectedTools.includes("web_search")) {
       try {
-        searchResults = await performWebSearch(env, prompt);
+        const execution = await executeTool(
+          "web_search",
+          { query: prompt },
+          env,
+          { userOptIn: searchEnabled }
+        );
+
+        searchResults = execution.results;
+        webSearchExecution = {
+          tool: execution.tool,
+          status: execution.status,
+          attempts: execution.attempts,
+          resultCount: execution.results.length
+        };
       } catch (searchError) {
         searchUnavailable = true;
+        webSearchExecution = {
+          tool: "web_search",
+          status: "unavailable",
+          attempts: searchError.attempts || 0
+        };
         console.error("NEXORA_WEB_SEARCH_FAILED");
       }
     }
@@ -833,11 +790,8 @@ WEB SEARCH RULES:
         orchestration: {
           ...brainRoute.orchestration,
           executionStatus: {
-            webSearch: !searchEnabled
-              ? "disabled"
-              : searchUnavailable
-                ? "unavailable"
-                : "completed"
+            webSearch: webSearchExecution.status,
+            tools: searchEnabled ? [webSearchExecution] : []
           }
         },
         selectedTools: brainRoute.selectedTools
@@ -851,7 +805,8 @@ WEB SEARCH RULES:
       limit: FREE_DAILY_LIMIT,
       sources: searchEnabled
         ? searchResults.map(item => ({ title: item.title, url: item.url }))
-        : []
+        : [],
+      availableTools: listAvailableTools()
     });
   } catch (error) {
     try {
