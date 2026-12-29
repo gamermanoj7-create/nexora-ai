@@ -4196,29 +4196,7 @@ a:focus-visible {
           if (sourceBox.querySelector("a")) el.appendChild(sourceBox);
         }
 
-        const actions = document.createElement("div");
-        actions.className = "message-actions";
-        const copy = document.createElement("button");
-        copy.type = "button";
-        copy.textContent = "Copy";
-        copy.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(message.content);
-            copy.textContent = "Copied!";
-          } catch { copy.textContent = "Copy failed"; }
-          setTimeout(() => { copy.textContent = "Copy"; }, 1500);
-        });
-        actions.appendChild(copy);
 
-        if (index === conversation.messages.length - 1) {
-          const regenerate = document.createElement("button");
-          regenerate.type = "button";
-          regenerate.textContent = "Regenerate";
-          regenerate.disabled = busy;
-          regenerate.addEventListener("click", regenerateLastResponse);
-          actions.appendChild(regenerate);
-        }
-        el.appendChild(actions);
       }
     });
     if (forceBottom || wasNearBottom) {
