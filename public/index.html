@@ -3674,6 +3674,74 @@ a:focus-visible {
 #messages .message.user .message-content * {
   color: #fff !important;
 }
+
+/* NEXORA PROFILE DROPDOWN CONTRAST FIX */
+:root,
+[data-theme="light"] {
+  --account-email-ink: #29382F;
+  --account-usage-ink: #647368;
+  --account-signout-ink: #C2414B;
+  --account-signout-hover: rgba(194, 65, 75, .10);
+  --account-divider-ink: rgba(41, 56, 47, .12);
+}
+
+[data-theme="dark"] {
+  --account-email-ink: #F1F5F2;
+  --account-usage-ink: #B8C7BD;
+  --account-signout-ink: #FF8A8A;
+  --account-signout-hover: rgba(255, 138, 138, .12);
+  --account-divider-ink: rgba(255, 255, 255, 0.12);
+}
+
+#accountDropdown .account-email {
+  color: var(--account-email-ink) !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#accountDropdown .account-usage-title,
+#accountDropdown .account-usage .usage-label {
+  color: var(--account-usage-ink) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#accountDropdown .account-usage-title {
+  font-weight: 600 !important;
+}
+
+#accountDropdown .account-usage .usage-label {
+  font-weight: 500 !important;
+}
+
+#accountDropdown #authButton,
+#accountDropdown #authButton span {
+  color: var(--account-signout-ink) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#accountDropdown #authButton {
+  background: transparent !important;
+  transition: background .16s ease !important;
+}
+
+#accountDropdown #authButton:hover,
+#accountDropdown #authButton:active {
+  background: var(--account-signout-hover) !important;
+}
+
+#accountDropdown #authButton:focus-visible {
+  outline: 2px solid var(--account-signout-ink) !important;
+  outline-offset: 2px !important;
+}
+
+#accountDropdown .account-divider {
+  background: var(--account-divider-ink) !important;
+  opacity: 1 !important;
+}
+
 </style>
 
 </head>
