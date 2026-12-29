@@ -1335,6 +1335,21 @@ header .logo {
   --nexora-viewport-height: 100dvh;
 }
 
+.brain-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
 .message-content {
   min-width: 0;
   max-width: 100%;
@@ -4611,6 +4626,8 @@ button:disabled {
         message.role === "user" ? "user" : "ai");
 
       if (message.role === "assistant") {
+        addBrainModeBadge(el, message.brainMode);
+
         if (Array.isArray(message.sources) && message.sources.length) {
           const sourceBox = document.createElement("div");
           sourceBox.className = "web-search-sources";
@@ -4860,6 +4877,29 @@ button:disabled {
     return el;
   }
 
+  function addBrainModeBadge(messageElement, mode) {
+    const labels = {
+      coding: "Coding",
+      research: "Research",
+      business: "Business",
+      sales: "Sales",
+      personal: "Personal Assistant",
+      creative: "Creative",
+      general: "General"
+    };
+
+    const label = labels[mode];
+    if (!label) return;
+
+    const badge = document.createElement("span");
+    badge.className = "brain-mode-badge";
+    badge.textContent = `✦ ${label} Mode`;
+    badge.setAttribute("aria-label", `AI mode: ${label}`);
+
+    const content = messageElement.querySelector(".message-content");
+    if (content) messageElement.insertBefore(badge, content);
+  }
+
   function renderHistory() {
     historyList.replaceChildren();
     if (!conversations.length) {
@@ -5072,6 +5112,9 @@ button:disabled {
         role: "assistant",
         content: data.reply.trim(),
         search: useSearch,
+        brainMode: data.brain && typeof data.brain.mode === "string"
+          ? data.brain.mode
+          : null,
         sources: Array.isArray(data.sources) ? data.sources.slice(0, 5) : []
       });
       responseAdded = true;
