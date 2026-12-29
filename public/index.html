@@ -3215,17 +3215,18 @@ form#form textarea#prompt::placeholder {
 }
 
 [data-theme="dark"] {
-  --bg: #1D2520;
-  --side: #232D26;
-  --panel: #29342D;
-  --line: #3B493F;
-  --border: #3B493F;
-  --text: #E0E8E0;
-  --muted: #A7B2A8;
-  --accent: #9BB69F;
+  --bg: #18221C;
+  --side: #202C24;
+  --panel: #29372E;
+  --line: #3B4A40;
+  --border: #3B4A40;
+  --text: #E5EAE3;
+  --muted: #AAB7AC;
+  --accent: #A8BEA8;
+  --gold: #C6A66B;
   --send-ink: #233027;
   --nexora-hover: #303D34;
-  --nexora-user: #2D3A31;
+  --nexora-user: #2D3B32;
 }
 
 /* Crisp text: avoid unnecessary compositing and blur */
@@ -3451,6 +3452,17 @@ a:focus-visible {
   border-color: var(--gold) !important;
   box-shadow: 0 0 0 2px rgba(198, 166, 107, .16),
               0 4px 18px rgba(30, 40, 32, .06) !important;
+}
+
+/* Champagne-gold details: Dark Theme */
+[data-theme="dark"] .theme-choice .check {
+  color: var(--gold) !important;
+}
+
+[data-theme="dark"] form#form:focus-within {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px rgba(198, 166, 107, .13),
+              0 4px 18px rgba(0, 0, 0, .16) !important;
 }
 
 /* Mobile layout */
