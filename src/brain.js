@@ -43,18 +43,95 @@ const DEFAULT_ROUTE = {
   instruction: "GENERAL MODE: Answer the user's actual request clearly and accurately. Adapt to the user's language and level of detail."
 };
 
-export function routeBrainTask(prompt) {
-  const text = typeof prompt === "string" ? prompt.slice(0, 1500) : "";
+const INTENTS = [
+  ["debug", /\b(debug|fix|repair|troubleshoot|solve the bug|error|not working)\b|সমস্যা ঠিক|বাগ ঠিক|কাজ করছে না/i],
+  ["compare", /\b(compare|comparison|versus|vs\.?|difference between|pros and cons)\b|তুলনা|পার্থক্য/i],
+  ["research", /\b(research|investigate|find out|verify|fact.?check|analyze|analysis)\b|খুঁজে বের|যাচাই|বিশ্লেষণ/i],
+  ["create", /\b(create|build|make|develop|generate|design|write|draft)\b|তৈরি কর|বানাও|লিখে দাও|ডিজাইন কর/i],
+  ["plan", /\b(plan|roadmap|steps|strategy|schedule|organize)\b|পরিকল্পনা|ধাপে ধাপে|রোডম্যাপ/i],
+  ["summarize", /\b(summarize|summary|shorten|key points)\b|সারাংশ|সংক্ষেপে/i],
+  ["explain", /\b(explain|what is|how does|why does|meaning of|define)\b|ব্যাখ্যা|মানে কী|কেন হয়|কীভাবে/i],
+  ["recommend", /\b(recommend|suggest|best option|which one|what should i)\b|পরামর্শ|কোনটা ভালো|কী করা উচিত/i]
+];
 
-  for (const route of ROUTES) {
-    if (route.patterns.test(text)) {
-      return {
-        mode: route.mode,
-        task: route.task,
-        instruction: route.instruction
-      };
-    }
+function detectIntent(text) {
+  for (const [intent, pattern] of INTENTS) {
+    if (pattern.test(text)) return intent;
+  }
+  return "answer";
+}
+
+function detectComplexity(text, intent) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const multiStep = /\b(and then|also|additionally|step by step|complete|full|end.to.end|multiple|all.in.one)\b|এবং|তারপর|একসাথে|সম্পূর্ণ|সবগুলো|ধাপে ধাপে/i.test(text);
+  const complexDomain = /\b(architecture|integrate|integration|deploy|migration|automation|business plan|strategy|system|workflow|debug|optimize)\b|আর্কিটেকচার|ইন্টিগ্রেশন|অটোমেশন|সিস্টেম|ওয়ার্কফ্লো/i.test(text);
+
+  if (words > 100 || (multiStep && complexDomain) || (words > 45 && multiStep)) {
+    return "complex";
+  }
+  if (words > 25 || multiStep || complexDomain || ["compare", "research", "plan", "debug"].includes(intent)) {
+    return "medium";
+  }
+  return "simple";
+}
+
+function buildPlan(mode, intent, complexity) {
+  const steps = [];
+
+  steps.push("Understand the user's actual goal and constraints.");
+
+  if (intent === "debug" || mode === "coding") {
+    steps.push("Inspect the relevant technical context and identify the safest solution.");
+    steps.push("Provide the implementation and explain how to validate it.");
+  } else if (mode === "research" || intent === "research" || intent === "compare") {
+    steps.push("Identify the important facts and evidence needed.");
+    steps.push("Separate verified information from uncertainty and compare findings.");
+  } else if (mode === "business" || mode === "sales") {
+    steps.push("Assess the target customer, value, costs and practical constraints.");
+    steps.push("Develop realistic actions and measurable next steps.");
+  } else if (mode === "personal" || intent === "plan") {
+    steps.push("Organize the task into clear priorities and manageable steps.");
+  } else if (mode === "creative" || intent === "create") {
+    steps.push("Match the requested audience, language, tone and format.");
+    steps.push("Create the requested output and check it against the brief.");
+  } else {
+    steps.push("Select the most relevant knowledge and solve the request directly.");
   }
 
-  return { ...DEFAULT_ROUTE };
+  if (complexity === "complex") {
+    steps.push("Review the result for missing requirements, risks and consistency.");
+  }
+
+  return steps;
+}
+
+export function analyzeBrainTask(prompt, options = {}) {
+  const text = typeof prompt === "string" ? prompt.slice(0, 1500).trim() : "";
+
+  const route = ROUTES.find(item => item.patterns.test(text)) || DEFAULT_ROUTE;
+  const intent = detectIntent(text);
+  const complexity = detectComplexity(text, intent);
+  const searchEnabled = options.searchEnabled === true;
+
+  return {
+    mode: route.mode,
+    task: route.task,
+    instruction: route.instruction,
+    intent,
+    complexity,
+    confidence: text ? (route.mode === "general" ? 0.65 : 0.85) : 0,
+    plan: buildPlan(route.mode, intent, complexity),
+    selectedTools: searchEnabled ? ["web_search"] : [],
+    toolStatus: searchEnabled ? "enabled" : "not_enabled"
+  };
+}
+
+// Backward-compatible interface for existing integrations.
+export function routeBrainTask(prompt) {
+  const result = analyzeBrainTask(prompt);
+  return {
+    mode: result.mode,
+    task: result.task,
+    instruction: result.instruction
+  };
 }
