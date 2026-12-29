@@ -2941,6 +2941,154 @@ textarea {
 
 </style>
 
+
+<style id="nexora-premium-ivory">
+/* NEXORA PREMIUM IVORY THEME */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F8F7F2;
+  --side: #F0EFE8;
+  --panel: #FFFFFF;
+  --line: #E9E8E0;
+  --text: #29352F;
+  --muted: #858C84;
+  --accent: #789B86;
+  --border: #E9E8E0;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191F1B;
+  --side: #202822;
+  --panel: #232B25;
+  --line: #354039;
+  --text: #E9EEE9;
+  --muted: #A0AAA1;
+  --accent: #91B39C;
+  --border: #354039;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+header, .workspace, .chat-top {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.sidebar {
+  background: var(--side);
+  border-color: var(--line);
+}
+
+.new-chat {
+  color: var(--text);
+  border-color: var(--line);
+  border-radius: 12px;
+}
+
+.new-chat:hover,
+.history-open:hover,
+.history-item.active .history-open {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--text);
+}
+
+.history-title, .local-note, .empty-history {
+  color: var(--muted);
+}
+
+.history-open, .chat-title {
+  color: var(--text);
+}
+
+.delete-chat, .mobile-menu {
+  color: var(--muted);
+}
+
+form#form {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 5px 24px #29352F0D;
+}
+
+form#form textarea#prompt {
+  color: var(--text);
+}
+
+form#form textarea#prompt::placeholder {
+  color: var(--muted);
+}
+
+.send {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-radius: 50%;
+}
+
+.message.user,
+[data-theme="light"] .user {
+  background: #EEF2EC;
+  color: #29352F;
+  border: 1px solid #E1E9DF;
+  border-radius: 18px;
+}
+
+[data-theme="dark"] .message.user,
+[data-theme="dark"] .user {
+  background: #2B3830;
+  color: #E9EEE9;
+  border-color: #405046;
+}
+
+.ai {
+  color: var(--text);
+}
+
+.more-panel {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.theme-choice {
+  color: var(--text);
+}
+
+.theme-choice:hover,
+.theme-choice[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.auth-button {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.auth-modal .auth-card {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.auth-modal input {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+@media (max-width: 700px) {
+  form#form {
+    box-shadow: 0 3px 18px #29352F0C;
+  }
+}
+/* END NEXORA PREMIUM IVORY THEME */
+</style>
+
 </head>
 <body>
 <header>
@@ -3082,12 +3230,29 @@ textarea {
   let usageLabel = null;
   let suppressSupabaseAuthEvents = false;
 
-  function applyTheme() {
-    document.documentElement.dataset.theme = "light";
-    try { localStorage.setItem(THEME_KEY, "light"); } catch {}
+  function applyTheme(theme) {
+    const selected = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = selected;
+
+    themeButtons.forEach(button => {
+      button.setAttribute(
+        "aria-checked",
+        String(button.dataset.themeChoice === selected)
+      );
+    });
+
+    try { localStorage.setItem(THEME_KEY, selected); } catch {}
   }
 
-  applyTheme();
+  let savedTheme = "light";
+  try {
+    const storedTheme = localStorage.getItem(THEME_KEY);
+    if (storedTheme === "light" || storedTheme === "dark") {
+      savedTheme = storedTheme;
+    }
+  } catch {}
+
+  applyTheme(savedTheme);
 
   themeButtons.forEach(button => button.addEventListener("click", () => {
     applyTheme(button.dataset.themeChoice);
