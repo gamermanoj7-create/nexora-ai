@@ -102,7 +102,39 @@ function buildPlan(mode, intent, complexity) {
     steps.push("Review the result for missing requirements, risks and consistency.");
   }
 
+  steps.push("Check that the response addresses every important part of the user's request.");
+
   return steps;
+}
+
+function buildVerificationChecklist(mode, intent) {
+  const checks = [
+    "Answer the latest request and respect its constraints.",
+    "Check factual consistency; do not invent evidence, sources or completed actions.",
+    "If information is uncertain or missing, state the limitation clearly."
+  ];
+
+  if (mode === "coding" || intent === "debug") {
+    checks.push("Check code for likely syntax, compatibility and security problems; distinguish tested code from untested code.");
+  }
+
+  if (mode === "business" || mode === "sales") {
+    checks.push("Check feasibility, costs, customer value and measurable outcomes.");
+  }
+
+  if (mode === "research" || intent === "research" || intent === "compare") {
+    checks.push("Separate supplied evidence from assumptions and identify unsupported claims.");
+  }
+
+  return checks;
+}
+
+function buildRecoveryStrategy(selectedTools) {
+  if (selectedTools.includes("web_search")) {
+    return "If Web Search fails or returns no useful evidence, continue only where safe, disclose that current evidence is unavailable, and never fabricate sources or search results.";
+  }
+
+  return "If context is insufficient, explain what is missing and ask one focused question; do not guess critical details.";
 }
 
 export function analyzeBrainTask(prompt, options = {}) {
@@ -112,17 +144,33 @@ export function analyzeBrainTask(prompt, options = {}) {
   const intent = detectIntent(text);
   const complexity = detectComplexity(text, intent);
   const searchEnabled = options.searchEnabled === true;
+  const selectedTools = searchEnabled ? ["web_search"] : [];
+  const plan = buildPlan(route.mode, intent, complexity);
+  const verificationChecklist = buildVerificationChecklist(route.mode, intent);
+  const recoveryStrategy = buildRecoveryStrategy(selectedTools);
+  const strategy = complexity === "complex" ? "plan_execute_verify" : "guided_response";
 
   return {
     mode: route.mode,
     task: route.task,
-    instruction: route.instruction,
+    instruction: `${route.instruction}\n\nORCHESTRATION: Follow the task plan in order. Verify the completed answer against the checklist. Do not reveal private chain-of-thought; provide concise conclusions and relevant validation only. If a tool fails, follow the recovery strategy and disclose limitations.`,
     intent,
     complexity,
     confidence: text ? (route.mode === "general" ? 0.65 : 0.85) : 0,
-    plan: buildPlan(route.mode, intent, complexity),
-    selectedTools: searchEnabled ? ["web_search"] : [],
-    toolStatus: searchEnabled ? "enabled" : "not_enabled"
+    plan,
+    selectedTools,
+    toolStatus: searchEnabled ? "enabled" : "not_enabled",
+    orchestration: {
+      strategy,
+      executionSteps: plan,
+      verificationChecklist,
+      recoveryStrategy,
+      toolPolicy: {
+        availableTools: ["web_search"],
+        selectedTools,
+        explicitUserOptInRequired: true
+      }
+    }
   };
 }
 

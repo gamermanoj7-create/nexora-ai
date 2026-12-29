@@ -138,3 +138,52 @@ test("Legacy API keeps exactly its original three fields", () => {
   );
   assert.equal(result.mode, "coding");
 });
+
+test("Complex tasks use plan-execute-verify orchestration", () => {
+  const result = analyzeBrainTask(
+    "Build a complete system with automation and integration step by step"
+  );
+  assert.equal(result.orchestration.strategy, "plan_execute_verify");
+  assert.deepEqual(result.orchestration.executionSteps, result.plan);
+});
+
+test("Simple tasks use guided response orchestration", () => {
+  assert.equal(
+    analyzeBrainTask("Hello").orchestration.strategy,
+    "guided_response"
+  );
+});
+
+test("Verification checklist adapts to coding tasks", () => {
+  const result = analyzeBrainTask("Debug this JavaScript error");
+  assert.ok(
+    result.orchestration.verificationChecklist.some(item =>
+      item.includes("syntax")
+    )
+  );
+});
+
+test("Search tool remains opt-in in orchestration policy", () => {
+  const result = analyzeBrainTask("Research current AI tools");
+  assert.deepEqual(result.orchestration.toolPolicy.availableTools, ["web_search"]);
+  assert.deepEqual(result.orchestration.toolPolicy.selectedTools, []);
+  assert.equal(result.orchestration.toolPolicy.explicitUserOptInRequired, true);
+});
+
+test("Enabled search has an explicit recovery strategy", () => {
+  const result = analyzeBrainTask("Research current AI tools", {
+    searchEnabled: true
+  });
+  assert.deepEqual(result.orchestration.toolPolicy.selectedTools, ["web_search"]);
+  assert.match(result.orchestration.recoveryStrategy, /fails/i);
+});
+
+test("Insufficient context has a focused clarification recovery path", () => {
+  const result = analyzeBrainTask("Help me");
+  assert.match(result.orchestration.recoveryStrategy, /one focused question/i);
+});
+
+test("Orchestration instruction forbids exposing private reasoning", () => {
+  const result = analyzeBrainTask("Explain this concept");
+  assert.match(result.instruction, /Do not reveal private chain-of-thought/i);
+});

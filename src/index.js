@@ -653,9 +653,17 @@ async function handleChat(request, env, user) {
     }
 
     // Validate regeneration before spending a Tavily search credit.
-    const searchResults = searchEnabled
-      ? await performWebSearch(env, prompt)
-      : [];
+    let searchResults = [];
+    let searchUnavailable = false;
+
+    if (brainRoute.selectedTools.includes("web_search")) {
+      try {
+        searchResults = await performWebSearch(env, prompt);
+      } catch (searchError) {
+        searchUnavailable = true;
+        console.error("NEXORA_WEB_SEARCH_FAILED");
+      }
+    }
 
     let savedMemory = "";
     try {
@@ -675,7 +683,10 @@ async function handleChat(request, env, user) {
           title: item.title,
           url: item.url,
           content: item.content
-        })))
+        }))) +
+        (searchUnavailable
+          ? "\nWEB_SEARCH_STATUS: unavailable. Do not invent current facts or sources."
+          : "\nWEB_SEARCH_STATUS: completed. Use only the supplied results.")
       );
     }
 
@@ -698,6 +709,7 @@ ACTIVE NEXORA BRAIN ROUTE:
 - Suggested task plan: ${brainRoute.plan.join(" ")}
 - Selected tools: ${brainRoute.selectedTools.length ? brainRoute.selectedTools.join(", ") : "none"}
 - Web search status: ${searchEnabled ? "enabled; search results are supplied separately when available" : "not enabled"}
+- Web search execution result: ${!searchEnabled ? "disabled" : searchUnavailable ? "unavailable; do not claim current facts were verified" : "completed; use only supplied results"}
 - This plan is internal task guidance, not evidence that external tools were used.
 - Follow the plan proportionally. Do not expose internal routing metadata unless the user asks.
 
@@ -818,8 +830,23 @@ WEB SEARCH RULES:
         intent: brainRoute.intent,
         complexity: brainRoute.complexity,
         plan: brainRoute.plan,
+        orchestration: {
+          ...brainRoute.orchestration,
+          executionStatus: {
+            webSearch: !searchEnabled
+              ? "disabled"
+              : searchUnavailable
+                ? "unavailable"
+                : "completed"
+          }
+        },
         selectedTools: brainRoute.selectedTools
       },
+      searchStatus: !searchEnabled
+        ? "disabled"
+        : searchUnavailable
+          ? "unavailable"
+          : "completed",
       usage: reservation.request_count,
       limit: FREE_DAILY_LIMIT,
       sources: searchEnabled
