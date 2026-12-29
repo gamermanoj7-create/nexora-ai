@@ -3208,6 +3208,7 @@ form#form textarea#prompt::placeholder {
   --text: #39382F;
   --muted: #756B5B;
   --accent: #587A61;
+  --gold: #C6A66B;
   --send-ink: #FFFFFF;
   --nexora-hover: #F0E7D8;
   --nexora-user: #F3EBDD;
@@ -3439,6 +3440,17 @@ summary:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--accent) !important;
   outline-offset: 2px !important;
+}
+
+/* Champagne-gold details: Light Theme only */
+[data-theme="light"] .theme-choice .check {
+  color: var(--gold) !important;
+}
+
+[data-theme="light"] form#form:focus-within {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px rgba(198, 166, 107, .16),
+              0 4px 18px rgba(30, 40, 32, .06) !important;
 }
 
 /* Mobile layout */
