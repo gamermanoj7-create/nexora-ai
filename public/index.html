@@ -3086,6 +3086,449 @@ form#form textarea#prompt::placeholder {
     box-shadow: 0 3px 18px #29352F0C;
   }
 }
+
+/* NEXORA APPEARANCE MENU */
+.theme-menu {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+}
+
+.theme-menu > summary {
+  list-style: none;
+}
+
+.theme-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.theme-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.theme-trigger:hover,
+.theme-menu[open] > .theme-trigger {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border-color: var(--accent);
+}
+
+.theme-popover {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 190px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 14px 40px rgba(25, 35, 28, .13);
+}
+
+.theme-popover-title {
+  padding: 7px 10px 9px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.theme-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-choice:hover,
+.theme-choice[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.theme-choice .check {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.theme-choice:focus-visible,
+.theme-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .theme-trigger {
+    width: 38px;
+    padding: 0;
+    font-size: 17px;
+  }
+  .theme-trigger-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-trigger {
+    transition: none;
+  }
+}
+
+/* NEXORA PREMIUM CALM FINAL OVERRIDES */
+:root,
+[data-theme="light"] {
+  --bg: #F8F7F2;
+  --side: #F0EFE8;
+  --panel: #FFFFFF;
+  --line: #E6E5DC;
+  --border: #E6E5DC;
+  --text: #29352F;
+  --muted: #727C73;
+  --accent: #789B86;
+  --nexora-hover: #E8EDE6;
+  --nexora-user: #EAF0E9;
+}
+
+[data-theme="dark"] {
+  --bg: #191F1B;
+  --side: #202822;
+  --panel: #252E28;
+  --line: #354039;
+  --border: #354039;
+  --text: #E9EEE9;
+  --muted: #AAB4AA;
+  --accent: #91B39C;
+  --nexora-hover: #303D34;
+  --nexora-user: #2B3830;
+}
+
+/* Crisp text: avoid unnecessary compositing and blur */
+html, body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  text-rendering: auto !important;
+}
+
+body {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI",
+    "Noto Sans Bengali", sans-serif !important;
+}
+
+header {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.logo, .chat-title, .status {
+  color: var(--text) !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+.sidebar {
+  background: var(--side) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+.new-chat {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+}
+
+.new-chat:hover,
+#memoryButton:hover {
+  background: var(--nexora-hover) !important;
+  border-color: var(--accent) !important;
+}
+
+#memoryButton {
+  background: transparent !important;
+  color: var(--text) !important;
+  border-color: transparent !important;
+}
+
+.history-title, .local-note, .empty-history {
+  color: var(--muted) !important;
+}
+
+.history-open {
+  color: var(--text) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.history-open:hover,
+.history-item.active .history-open {
+  background: var(--nexora-hover) !important;
+  color: var(--text) !important;
+}
+
+.delete-chat, .mobile-menu {
+  color: var(--muted) !important;
+}
+
+.workspace {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+main, .chat {
+  background: transparent !important;
+  color: var(--text) !important;
+}
+
+.chat-top {
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+}
+
+#messages {
+  background: transparent !important;
+  color: var(--text) !important;
+}
+
+.message,
+.message-content,
+.message-content p,
+.message-content li,
+.message-content h1,
+.message-content h2,
+.message-content h3 {
+  color: var(--text) !important;
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-font-smoothing: auto !important;
+  opacity: 1 !important;
+}
+
+.message {
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+  letter-spacing: normal !important;
+}
+
+.message.user {
+  background: var(--nexora-user) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+
+.message.ai {
+  background: transparent !important;
+  color: var(--text) !important;
+}
+
+.message-actions button {
+  background: var(--panel) !important;
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+}
+
+.message-actions button:hover {
+  background: var(--nexora-hover) !important;
+  color: var(--text) !important;
+}
+
+form#form {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 4px 18px rgba(30, 40, 32, .06) !important;
+}
+
+form#form textarea#prompt {
+  background: transparent !important;
+  color: var(--text) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-font-smoothing: auto !important;
+}
+
+form#form textarea#prompt::placeholder {
+  color: var(--muted) !important;
+  opacity: 1 !important;
+}
+
+.send {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+}
+
+.more-panel,
+.theme-popover,
+.account-dropdown,
+.composer-tools {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+}
+
+.theme-menu {
+  z-index: 110 !important;
+}
+
+.theme-popover {
+  box-shadow: 0 12px 30px rgba(20, 30, 22, .14) !important;
+}
+
+.theme-trigger,
+.theme-choice {
+  color: var(--text) !important;
+}
+
+.theme-trigger {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+
+.theme-choice[aria-checked="true"],
+.theme-choice:hover {
+  background: var(--nexora-hover) !important;
+}
+
+.theme-choice .check {
+  color: var(--accent) !important;
+}
+
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Mobile layout */
+@media (max-width: 700px) {
+  header {
+    left: 0 !important;
+    right: 0 !important;
+    height: 56px !important;
+    padding: 0 13px !important;
+  }
+
+  .sidebar {
+    top: 56px !important;
+    bottom: 0 !important;
+    left: -280px !important;
+    width: 280px !important;
+    padding: 16px 12px !important;
+    background: var(--side) !important;
+    transition: left .2s ease !important;
+  }
+
+  .sidebar.open {
+    left: 0 !important;
+  }
+
+  .workspace {
+    margin-left: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    padding-top: 56px !important;
+  }
+
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 14px !important;
+  }
+
+  .chat-top {
+    height: 44px !important;
+  }
+
+  #messages {
+    padding: 16px 2px 24px !important;
+  }
+
+  .message {
+    max-width: 94% !important;
+    font-size: 15px !important;
+    line-height: 1.7 !important;
+  }
+
+  .message.ai {
+    max-width: 100% !important;
+  }
+
+  form#form {
+    border-radius: 18px !important;
+  }
+
+  .theme-trigger {
+    width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+  }
+
+  .theme-popover {
+    right: 0 !important;
+    width: 180px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  main {
+    padding-right: 10px !important;
+    padding-left: 10px !important;
+  }
+
+  .header-right {
+    gap: 7px !important;
+  }
+
+  .message {
+    max-width: 97% !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* END NEXORA PREMIUM CALM FINAL OVERRIDES */
+
+/* END NEXORA APPEARANCE MENU */
+
 /* END NEXORA PREMIUM IVORY THEME */
 </style>
 
@@ -3097,7 +3540,23 @@ form#form textarea#prompt::placeholder {
     <div class="logo">NEXORA<span>.</span></div>
   </div>
   <div class="header-right nexora-account" style="display:flex;align-items:center;gap:12px">
-    <details id="moreMenu" hidden></details>
+    <details id="moreMenu" class="theme-menu">
+      <summary class="theme-trigger" aria-label="Choose appearance" title="Appearance">
+        <span aria-hidden="true">◐</span>
+        <span class="theme-trigger-label">Appearance</span>
+      </summary>
+      <div class="theme-popover" role="group" aria-label="Choose theme">
+        <div class="theme-popover-title">Appearance</div>
+        <button class="theme-choice" type="button" data-theme-choice="light" aria-checked="true" role="radio">
+          <span><span aria-hidden="true">☀</span> Light</span>
+          <span class="check" aria-hidden="true">✓</span>
+        </button>
+        <button class="theme-choice" type="button" data-theme-choice="dark" aria-checked="false" role="radio">
+          <span><span aria-hidden="true">☾</span> Dark</span>
+          <span class="check" aria-hidden="true">✓</span>
+        </button>
+      </div>
+    </details>
     <div class="status" id="accountStatus">● SIGN IN REQUIRED</div>
     <div class="account-wrap" id="accountWrap">
       <button class="account-avatar" id="accountAvatar" type="button"
