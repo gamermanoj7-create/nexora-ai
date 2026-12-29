@@ -4944,9 +4944,31 @@ a:focus-visible {
   window.addEventListener("orientationchange", updateNexoraViewport, { passive: true });
 
   if (window.visualViewport) {
+    let keyboardWasNearBottom = true;
+
+    input.addEventListener("focus", () => {
+      if (window.innerWidth <= 700) {
+        keyboardWasNearBottom = isChatNearBottom();
+      }
+    });
+
+    input.addEventListener("blur", () => {
+      keyboardWasNearBottom = true;
+    });
+
     window.visualViewport.addEventListener(
       "resize",
-      updateNexoraViewport,
+      () => {
+        updateNexoraViewport();
+
+        if (
+          window.innerWidth <= 700 &&
+          document.activeElement === input &&
+          keyboardWasNearBottom
+        ) {
+          requestAnimationFrame(() => scrollChatToBottom());
+        }
+      },
       { passive: true }
     );
   }
