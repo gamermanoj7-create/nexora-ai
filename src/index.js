@@ -1,4 +1,5 @@
 import { memoryContext, extractMemories, memoryRoute } from "./memory.js";
+import { routeBrainTask } from "./brain.js";
 
 const SYSTEM_PROMPT = `
 You are NEXORA AI, the assistant of NEXORA Technologies.
@@ -576,6 +577,7 @@ async function handleChat(request, env, user) {
   const title = String(body.title || "New Conversation").slice(0, 120);
   const regenerate = body.regenerate === true;
   const searchEnabled = body.search === true;
+  const brainRoute = routeBrainTask(prompt);
 
   if (!prompt || prompt.length > 1500 || !conversationId || conversationId.length > 100) {
     return json({ error: "Invalid message." }, 400);
@@ -687,6 +689,13 @@ async function handleChat(request, env, user) {
 
     const systemContent = SYSTEM_PROMPT + `
 
+ACTIVE NEXORA BRAIN ROUTE:
+- Selected mode: ${brainRoute.mode}
+- Task: ${brainRoute.task}
+- Instructions: ${brainRoute.instruction}
+- This route is internal task guidance, not evidence that external tools were used.
+
+
 RESPONSE QUALITY RULES:
 - Answer the latest user message directly. Never answer an unrelated or imaginary previous question.
 - Follow the conversation history only when it is relevant to the latest message.
@@ -797,6 +806,10 @@ WEB SEARCH RULES:
 
     return json({
       reply: reply.trim(),
+      brain: {
+        mode: brainRoute.mode,
+        task: brainRoute.task
+      },
       usage: reservation.request_count,
       limit: FREE_DAILY_LIMIT,
       sources: searchEnabled
