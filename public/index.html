@@ -3744,6 +3744,57 @@ a:focus-visible {
 
 </style>
 
+
+<style>
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  width: fit-content;
+  padding: 10px 12px !important;
+}
+
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.typing-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: nexoraTyping 1.2s ease-in-out infinite;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: .18s;
+}
+
+.typing-dots span:nth-child(3) {
+  animation-delay: .36s;
+}
+
+@keyframes nexoraTyping {
+  0%, 60%, 100% {
+    opacity: .35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span {
+    animation: none;
+    opacity: .7;
+  }
+}
+</style>
+
 </head>
 <body>
 <header>
@@ -4841,6 +4892,24 @@ a:focus-visible {
     stopButton.hidden = false;
     input.disabled = true;
     renderAll(true);
+
+    const typingIndicator = document.createElement("div");
+    typingIndicator.className = "message ai typing-indicator";
+    typingIndicator.setAttribute("role", "status");
+    typingIndicator.setAttribute("aria-label", "NEXORA AI is thinking");
+
+    const typingDots = document.createElement("span");
+    typingDots.className = "typing-dots";
+
+    for (let i = 0; i < 3; i++) {
+      const dot = document.createElement("span");
+      dot.setAttribute("aria-hidden", "true");
+      typingDots.appendChild(dot);
+    }
+
+    typingIndicator.appendChild(typingDots);
+    messagesEl.appendChild(typingIndicator);
+    scrollChatToBottom();
 
     let responseAdded = false;
 
