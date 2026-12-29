@@ -4016,6 +4016,170 @@ button:disabled {
 }
 </style>
 
+
+<style id="nexora-premium-chat-layout">
+/* Premium chat layout — presentation only */
+#messages {
+  padding: 18px 16px 24px !important;
+  scroll-padding-bottom: 24px !important;
+  scroll-behavior: smooth !important;
+  overscroll-behavior: contain;
+}
+
+#messages > .message.user {
+  width: fit-content !important;
+  max-width: 80% !important;
+  margin: 10px 0 18px auto !important;
+  padding: 11px 15px !important;
+  border-radius: 19px 19px 5px 19px !important;
+  background: var(--nexora-user, #2f6b4f) !important;
+  color: #fff !important;
+  font-size: 15.5px !important;
+  line-height: 1.6 !important;
+  overflow-wrap: anywhere;
+}
+
+#messages > .message.ai {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 20px !important;
+  padding: 4px 16px 8px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  font-size: 15.5px !important;
+  line-height: 1.6 !important;
+}
+
+#messages .message-content {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15.5px !important;
+  line-height: 1.6 !important;
+  text-indent: 0 !important;
+}
+
+#messages .message.ai .message-content > p,
+#messages .message.ai .message-content > h1,
+#messages .message.ai .message-content > h2,
+#messages .message.ai .message-content > h3,
+#messages .message.ai .message-content > ul,
+#messages .message.ai .message-content > ol {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  text-indent: 0 !important;
+}
+
+#messages .message.ai .message-content > p {
+  margin-top: 0 !important;
+  margin-bottom: 13px !important;
+}
+#messages .message.ai .message-content > p:last-child {
+  margin-bottom: 0 !important;
+}
+#messages .message.ai .message-content > h1,
+#messages .message.ai .message-content > h2,
+#messages .message.ai .message-content > h3 {
+  margin-top: 19px !important;
+  margin-bottom: 9px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+#messages .message.ai .message-content > h1:first-child,
+#messages .message.ai .message-content > h2:first-child,
+#messages .message.ai .message-content > h3:first-child {
+  margin-top: 0 !important;
+}
+#messages .message.ai .message-content > ul,
+#messages .message.ai .message-content > ol {
+  padding-left: 21px !important;
+  margin-top: 4px !important;
+  margin-bottom: 14px !important;
+}
+#messages .message.ai .message-content li {
+  padding-left: 0 !important;
+  margin: 4px 0 !important;
+  line-height: 1.6 !important;
+}
+#messages .message.ai .message-content > *:first-child {
+  margin-top: 0 !important;
+}
+
+#messages .source-citation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  min-height: 19px;
+  margin: 0 2px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--accent) !important;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none !important;
+  vertical-align: 1px;
+}
+#messages .source-citation:hover {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+
+#messages .web-search-sources {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0 4px !important;
+  padding: 13px 14px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: var(--panel) !important;
+  box-shadow: none !important;
+}
+#messages .web-search-heading {
+  color: var(--text) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+#messages .web-search-sources a {
+  color: var(--accent) !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere;
+  text-decoration: none !important;
+}
+#messages .web-search-sources a:hover {
+  text-decoration: underline !important;
+}
+
+form#form {
+  flex: 0 0 auto !important;
+  margin: 0 0 max(8px, env(safe-area-inset-bottom)) !important;
+}
+#messages {
+  min-height: 0 !important;
+}
+@media (max-width: 700px) {
+  #messages {
+    padding: 16px 10px 24px !important;
+  }
+  #messages > .message.user {
+    max-width: 80% !important;
+  }
+  #messages > .message.ai {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    margin-bottom: 18px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #messages { scroll-behavior: auto !important; }
+}
+</style>
+
 </head>
 <body>
 <header>
@@ -4610,6 +4774,60 @@ button:disabled {
     });
   }
 
+
+  function linkSourceCitations(messageElement, sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+
+    const walker = document.createTreeWalker(
+      messageElement.querySelector(".message-content"),
+      NodeFilter.SHOW_TEXT
+    );
+    const nodes = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement?.closest("a, code, pre, button")) continue;
+      if (/\[\d+(?:\s*,\s*\d+)*\]/.test(node.nodeValue)) nodes.push(node);
+    }
+
+    nodes.forEach(node => {
+      const fragment = document.createDocumentFragment();
+      const pattern = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
+      let cursor = 0, match;
+      while ((match = pattern.exec(node.nodeValue)) !== null) {
+        fragment.appendChild(document.createTextNode(node.nodeValue.slice(cursor, match.index)));
+        const nums = match[1].split(",").map(n => Number(n.trim()));
+        const valid = nums.map(n => ({ n, source: sources[n - 1] }))
+          .filter(x => x.source && typeof x.source.url === "string")
+          .map(x => {
+            try {
+              const url = new URL(x.source.url);
+              return (url.protocol === "https:" || url.protocol === "http:")
+                ? { n: x.n, url: url.href } : null;
+            } catch { return null; }
+          }).filter(Boolean);
+
+        if (valid.length) {
+          valid.forEach((item, index) => {
+            if (index) fragment.appendChild(document.createTextNode(" "));
+            const chip = document.createElement("a");
+            chip.className = "source-citation";
+            chip.href = item.url;
+            chip.target = "_blank";
+            chip.rel = "noopener noreferrer";
+            chip.textContent = `[${item.n}]`;
+            chip.setAttribute("aria-label", `Open source ${item.n}`);
+            fragment.appendChild(chip);
+          });
+        } else {
+          fragment.appendChild(document.createTextNode(match[0]));
+        }
+        cursor = pattern.lastIndex;
+      }
+      fragment.appendChild(document.createTextNode(node.nodeValue.slice(cursor)));
+      node.replaceWith(fragment);
+    });
+  }
+
   function renderMessages(forceBottom = false) {
     const wasNearBottom = isChatNearBottom();
     messagesEl.replaceChildren();
@@ -4617,7 +4835,7 @@ button:disabled {
 
     if (!conversation || !conversation.messages.length) {
       addMessage("Hello! I'm NEXORA AI. How can I help you today?", "ai");
-      if (forceBottom || wasNearBottom) scrollChatToBottom();
+      scrollChatToBottom();
       return;
     }
 
@@ -4627,6 +4845,7 @@ button:disabled {
 
       if (message.role === "assistant") {
         addBrainModeBadge(el, message.brainMode);
+        linkSourceCitations(el, message.sources);
 
         if (Array.isArray(message.sources) && message.sources.length) {
           const sourceBox = document.createElement("div");
@@ -4634,7 +4853,7 @@ button:disabled {
 
           const sourceHeading = document.createElement("div");
           sourceHeading.className = "web-search-heading";
-          sourceHeading.textContent = "Web sources";
+          sourceHeading.textContent = "Sources";
           sourceBox.appendChild(sourceHeading);
 
           message.sources.slice(0, 5).forEach((source, sourceIndex) => {
@@ -4657,9 +4876,7 @@ button:disabled {
 
       }
     });
-    if (forceBottom || wasNearBottom) {
-      scrollChatToBottom();
-    }
+    scrollChatToBottom();
   }
 
 
