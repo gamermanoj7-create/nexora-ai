@@ -1,5 +1,5 @@
 import { memoryContext, extractMemories, memoryRoute } from "./memory.js";
-import { routeBrainTask } from "./brain.js";
+import { analyzeBrainTask } from "./brain.js";
 
 const SYSTEM_PROMPT = `
 You are NEXORA AI, the assistant of NEXORA Technologies.
@@ -577,7 +577,7 @@ async function handleChat(request, env, user) {
   const title = String(body.title || "New Conversation").slice(0, 120);
   const regenerate = body.regenerate === true;
   const searchEnabled = body.search === true;
-  const brainRoute = routeBrainTask(prompt);
+  const brainRoute = analyzeBrainTask(prompt, { searchEnabled });
 
   if (!prompt || prompt.length > 1500 || !conversationId || conversationId.length > 100) {
     return json({ error: "Invalid message." }, 400);
@@ -693,7 +693,13 @@ ACTIVE NEXORA BRAIN ROUTE:
 - Selected mode: ${brainRoute.mode}
 - Task: ${brainRoute.task}
 - Instructions: ${brainRoute.instruction}
-- This route is internal task guidance, not evidence that external tools were used.
+- Detected intent: ${brainRoute.intent}
+- Task complexity: ${brainRoute.complexity}
+- Suggested task plan: ${brainRoute.plan.join(" ")}
+- Selected tools: ${brainRoute.selectedTools.length ? brainRoute.selectedTools.join(", ") : "none"}
+- Web search status: ${searchEnabled ? "enabled; search results are supplied separately when available" : "not enabled"}
+- This plan is internal task guidance, not evidence that external tools were used.
+- Follow the plan proportionally. Do not expose internal routing metadata unless the user asks.
 
 
 RESPONSE QUALITY RULES:
@@ -808,7 +814,11 @@ WEB SEARCH RULES:
       reply: reply.trim(),
       brain: {
         mode: brainRoute.mode,
-        task: brainRoute.task
+        task: brainRoute.task,
+        intent: brainRoute.intent,
+        complexity: brainRoute.complexity,
+        plan: brainRoute.plan,
+        selectedTools: brainRoute.selectedTools
       },
       usage: reservation.request_count,
       limit: FREE_DAILY_LIMIT,
