@@ -4178,6 +4178,29 @@ form#form {
 @media (prefers-reduced-motion: reduce) {
   #messages { scroll-behavior: auto !important; }
 }
+
+/* FINAL USER BUBBLE CONTRAST FIX */
+#messages > .message.user,
+#messages > .message.user .message-content,
+#messages > .message.user .message-content * {
+  background-color: #E6F2E9 !important;
+  color: #214C35 !important;
+  -webkit-text-fill-color: #214C35 !important;
+  opacity: 1 !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+}
+
+[data-theme="dark"] #messages > .message.user,
+[data-theme="dark"] #messages > .message.user .message-content,
+[data-theme="dark"] #messages > .message.user .message-content * {
+  background-color: #234C38 !important;
+  color: #F1F8F2 !important;
+  -webkit-text-fill-color: #F1F8F2 !important;
+  opacity: 1 !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+}
 </style>
 
 </head>
