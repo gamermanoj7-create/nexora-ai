@@ -3200,29 +3200,31 @@ form#form textarea#prompt::placeholder {
 /* NEXORA PREMIUM CALM FINAL OVERRIDES */
 :root,
 [data-theme="light"] {
-  --bg: #F8F7F2;
-  --side: #F0EFE8;
-  --panel: #FFFFFF;
-  --line: #E6E5DC;
-  --border: #E6E5DC;
-  --text: #29352F;
-  --muted: #727C73;
-  --accent: #789B86;
-  --nexora-hover: #E8EDE6;
-  --nexora-user: #EAF0E9;
+  --bg: #F4F3EC;
+  --side: #ECEDE4;
+  --panel: #F9F8F2;
+  --line: #E1E3D9;
+  --border: #E1E3D9;
+  --text: #354239;
+  --muted: #5F6D62;
+  --accent: #587A61;
+  --send-ink: #FFFFFF;
+  --nexora-hover: #E5EAE2;
+  --nexora-user: #E8EEE6;
 }
 
 [data-theme="dark"] {
-  --bg: #191F1B;
-  --side: #202822;
-  --panel: #252E28;
-  --line: #354039;
-  --border: #354039;
-  --text: #E9EEE9;
-  --muted: #AAB4AA;
-  --accent: #91B39C;
+  --bg: #1D2520;
+  --side: #232D26;
+  --panel: #29342D;
+  --line: #3B493F;
+  --border: #3B493F;
+  --text: #E0E8E0;
+  --muted: #A7B2A8;
+  --accent: #9BB69F;
+  --send-ink: #233027;
   --nexora-hover: #303D34;
-  --nexora-user: #2B3830;
+  --nexora-user: #2D3A31;
 }
 
 /* Crisp text: avoid unnecessary compositing and blur */
@@ -3392,7 +3394,7 @@ form#form textarea#prompt::placeholder {
 
 .send {
   background: var(--accent) !important;
-  color: #FFFFFF !important;
+  color: var(--send-ink) !important;
 }
 
 .more-panel,
